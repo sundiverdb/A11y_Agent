@@ -65,3 +65,9 @@ def test_other_report_types_keep_the_estimate() -> None:
     wave_credits.record(response(48))
     state = wave_credits.record(response(47), "https://example.com", update_cost=False)
     assert state["credits_remaining"] == 47 and state["credits_per_request"] == 2
+
+
+def test_budget_warning_in_french() -> None:
+    wave_credits.record(response(5))
+    warning = wave_credits.budget_warning(10, lang="fr")
+    assert warning and warning.startswith("Cet audit prévoit 10 requêtes WAVE")

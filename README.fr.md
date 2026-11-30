@@ -2,7 +2,7 @@
 
 [English](README.md) | **Français**
 
-A11y Agent audite des pages web avec axe-core, WAVE et Lighthouse. Il s'utilise depuis une interface dans le navigateur (`a11yagent.html`) ou comme serveur MCP pour Claude et d'autres clients MCP. L'interface et les rapports sont en anglais.
+A11y Agent audite des pages web avec axe-core, WAVE et Lighthouse. Il s'utilise depuis une interface dans le navigateur (`a11yagent.html`) ou comme serveur MCP pour Claude et d'autres clients MCP. La page du navigateur existe en français et en anglais (bouton **Français** / **English** en haut de la page). Les résultats bruts des outils et les rapports restent en anglais.
 
 Les outils automatiques ne détectent qu'une partie des problèmes WCAG. Un résultat sans erreur ne prouve pas la conformité, et ces outils ne testent pas les menus, les boîtes de dialogue ni les tunnels de commande.
 
@@ -63,13 +63,15 @@ Consultez `vendor/ms-act/VENDORED.md` pour le commit utilisé, les licences et l
 1. Double-cliquez sur `Start A11y Agent.command` dans le Finder. Il démarre le serveur local et ouvre
    `a11yagent.html`. Fermez sa fenêtre Terminal pour arrêter le serveur. (Vous pouvez aussi lancer
    `.venv/bin/python audit_server.py` et ouvrir la page vous-même.)
-2. Choisissez **One page** (une page) et saisissez l'adresse d'une page, ou **A whole site** (un site entier) et saisissez
-   son sitemap (souvent `/sitemap.xml` ; WordPress utilise `/wp-sitemap.xml`, ou `/sitemap_index.xml` avec Yoast SEO).
-3. Pour un site entier, choisissez où WAVE et Lighthouse s'exécutent. **One page of each type** (une page de chaque type)
-   limite la consommation de crédits WAVE ; axe vérifie quand même chaque page.
+2. Choisissez **Français** en haut de la page. Ce choix est mémorisé, et la page s'ouvre en français si votre
+   navigateur est réglé en français.
+3. Choisissez **Une page** et saisissez l'adresse d'une page, ou **Un site entier** et saisissez son plan du site
+   (souvent `/sitemap.xml` ; WordPress utilise `/wp-sitemap.xml`, ou `/sitemap_index.xml` avec Yoast SEO).
+4. Pour un site entier, choisissez où WAVE et Lighthouse s'exécutent. **Une page de chaque type** limite la
+   consommation de crédits WAVE ; axe vérifie quand même chaque page.
 
 Les audits de site utilisent le même moteur que les outils d'audit par lots du serveur MCP. Les résultats sont enregistrés
-dans `~/.a11y_agent/runs/`, la page affiche l'avancement et un résumé, et **Stop audit** (arrêter l'audit) met fin à
+dans `~/.a11y_agent/runs/`, la page affiche l'avancement et un résumé, et **Arrêter l'audit** met fin à
 l'audit après la page en cours.
 
 ## Fonctionnement des audits par lots

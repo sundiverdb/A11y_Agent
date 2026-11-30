@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Usable Patterns — Accessibility Audit</title>
+  <title data-i18n="docTitle">Usable Patterns — Accessibility Audit</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -48,6 +48,17 @@
       height: 44px;
       width: auto;
     }
+
+    .dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .lang-switch { display: flex; gap: 6px; }
+    .lang-switch button {
+      font: inherit; font-size: 0.8125rem; font-weight: 600;
+      background: transparent; color: #ffffff;
+      border: 1px solid #9ca3af; border-radius: 6px;
+      padding: 6px 10px; cursor: pointer;
+    }
+    .lang-switch button[aria-pressed="true"] { background: #ff5500; border-color: #ff5500; color: #000000; }
+    .lang-switch button:focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
 
     /* ── Body ────────────────────────────────────── */
     .dialog-body { padding: 24px; display: flex; flex-direction: column; gap: 20px; }
@@ -433,6 +444,7 @@
 
     @media print {
       body { background: #fff; padding: 0; display: block; }
+      .lang-switch { display: none; }
 
       .dialog-backdrop {
         position: static;
@@ -517,6 +529,7 @@
           viewBox="0 0 1068 375"
           role="img"
           aria-label="Usable Patterns Accessibility Audit"
+          data-i18n-attr="aria-label:logoLabel"
           id="dialog-title"
           xmlns="http://www.w3.org/2000/svg"
         >
@@ -543,30 +556,34 @@
           <path d="M168 289.917V269.082C168 264.526 165.57 260.31 161.614 258.007L144.035 247.762C139.999 245.413 135.001 245.413 130.965 247.762L113.386 258.007C109.43 260.31 107 264.526 107 269.082V289.917C107 294.473 109.43 298.689 113.386 300.992L130.965 311.237C135.001 313.588 139.999 313.588 144.035 311.237L161.614 300.992C165.57 298.689 168 294.473 168 289.917Z" fill="#FF5500"/>
           <path d="M322 351.487C319.043 352.346 315.229 353.146 310.559 353.888C305.89 354.629 300.987 355 295.85 355C290.636 355 286.297 354.297 282.834 352.892C279.37 351.487 276.627 349.516 274.604 346.979C272.58 344.441 271.14 341.416 270.284 337.903C269.428 334.39 269 330.526 269 326.31V292H286.394V324.203C286.394 329.823 287.134 333.883 288.612 336.381C290.091 338.879 292.854 340.128 296.901 340.128C298.146 340.128 299.469 340.07 300.87 339.953C302.271 339.836 303.516 339.699 304.606 339.543V292H322V351.487ZM352.121 340.803C355.293 340.803 357.537 340.49 358.852 339.865C360.167 339.239 360.825 338.026 360.825 336.227C360.825 334.819 359.974 333.588 358.272 332.532C356.57 331.476 353.978 330.283 350.496 328.953C347.788 327.936 345.332 326.88 343.127 325.785C340.922 324.69 339.046 323.38 337.499 321.855C335.951 320.329 334.752 318.511 333.901 316.399C333.05 314.287 332.625 311.745 332.625 308.773C332.625 302.984 334.752 298.409 339.007 295.045C343.263 291.682 349.104 290 356.531 290C360.244 290 363.803 290.332 367.207 290.997C370.612 291.662 373.319 292.386 375.331 293.168L372.314 306.778C370.302 306.074 368.116 305.448 365.757 304.901C363.397 304.353 360.747 304.079 357.807 304.079C352.392 304.079 349.684 305.605 349.684 308.655C349.684 309.359 349.8 309.985 350.032 310.533C350.264 311.08 350.728 311.608 351.425 312.116C352.121 312.625 353.069 313.172 354.268 313.759C355.467 314.346 356.995 314.991 358.852 315.695C362.643 317.103 365.776 318.491 368.252 319.86C370.728 321.229 372.681 322.715 374.112 324.319C375.544 325.922 376.549 327.702 377.13 329.657C377.71 331.613 378 333.881 378 336.462C378 342.563 375.737 347.178 371.211 350.307C366.685 353.436 360.283 355 352.005 355C346.589 355 342.083 354.531 338.485 353.592C334.888 352.653 332.393 351.871 331 351.245L333.901 337.049C336.841 338.222 339.858 339.141 342.953 339.806C346.048 340.471 349.104 340.803 352.121 340.803ZM409.321 342C411.041 342 412.683 341.962 414.247 341.886C415.811 341.81 417.062 341.696 418 341.545V328.683C417.296 328.531 416.241 328.379 414.833 328.228C413.426 328.076 412.136 328 410.963 328C409.321 328 407.777 328.095 406.33 328.285C404.884 328.474 403.613 328.835 402.519 329.366C401.424 329.897 400.564 330.618 399.938 331.528C399.313 332.439 399 333.577 399 334.943C399 337.599 399.919 339.439 401.756 340.463C403.594 341.488 406.115 342 409.321 342ZM408.208 290C413.355 290 417.645 290.59 421.077 291.77C424.509 292.949 427.259 294.64 429.326 296.842C431.393 299.044 432.855 301.718 433.713 304.864C434.571 308.01 435 311.509 435 315.363V351.933C432.504 352.483 429.033 353.132 424.587 353.879C420.141 354.626 414.759 355 408.441 355C404.464 355 400.856 354.646 397.619 353.938C394.382 353.23 391.594 352.07 389.254 350.458C386.914 348.846 385.12 346.742 383.872 344.147C382.624 341.552 382 338.367 382 334.592C382 330.974 382.721 327.907 384.164 325.39C385.607 322.874 387.538 320.868 389.956 319.374C392.374 317.88 395.143 316.798 398.263 316.13C401.383 315.461 404.62 315.127 407.974 315.127C410.235 315.127 412.244 315.225 413.999 315.422C415.754 315.619 417.177 315.874 418.269 316.189V314.537C418.269 311.549 417.372 309.15 415.578 307.341C413.784 305.532 410.664 304.628 406.219 304.628C403.255 304.628 400.33 304.844 397.444 305.277C394.558 305.709 392.062 306.319 389.956 307.105L387.733 292.949C388.747 292.635 390.014 292.3 391.535 291.946C393.056 291.593 394.714 291.278 396.508 291.003C398.302 290.727 400.193 290.492 402.182 290.295C404.171 290.098 406.18 290 408.208 290ZM486 321.485C486 310.495 481.865 305 473.596 305C471.801 305 470.027 305.229 468.271 305.687C466.516 306.145 465.092 306.717 464 307.404V338.428C464.858 338.58 465.95 338.714 467.277 338.828C468.603 338.943 470.046 339 471.606 339C476.365 339 479.954 337.397 482.372 334.192C484.791 330.987 486 326.751 486 321.485ZM503 322.818C503 327.715 502.281 332.146 500.844 336.11C499.406 340.075 497.327 343.456 494.607 346.255C491.888 349.053 488.546 351.21 484.583 352.726C480.62 354.242 476.112 355 471.061 355C468.963 355 466.768 354.903 464.475 354.708C462.183 354.514 459.929 354.262 457.715 353.951C455.5 353.64 453.382 353.27 451.362 352.843C449.341 352.415 447.554 351.968 446 351.502V265.798L463.368 263V293.55C465.311 292.695 467.331 292.034 469.429 291.568C471.528 291.101 473.781 290.868 476.19 290.868C480.542 290.868 484.389 291.626 487.73 293.142C491.072 294.658 493.869 296.815 496.123 299.613C498.376 302.412 500.086 305.774 501.252 309.7C502.417 313.625 503 317.998 503 322.818ZM537.545 355C532.48 354.922 528.37 354.376 525.214 353.361C522.058 352.347 519.565 350.923 517.734 349.089C515.903 347.255 514.656 345.031 513.994 342.417C513.331 339.803 513 336.858 513 333.58V265.809L530.416 263V330.069C530.416 331.629 530.532 333.034 530.766 334.282C531 335.531 531.448 336.584 532.11 337.443C532.773 338.301 533.727 339.003 534.974 339.55C536.221 340.096 537.896 340.447 540 340.603L537.545 355ZM542 322.969C542 317.494 542.841 312.703 544.524 308.597C546.207 304.49 548.418 301.068 551.158 298.33C553.897 295.593 557.048 293.52 560.609 292.112C564.171 290.704 567.83 290 571.587 290C580.354 290 587.281 292.679 592.368 298.037C597.456 303.395 600 311.276 600 321.679C600 322.696 599.961 323.81 599.883 325.023C599.804 326.235 599.726 327.31 599.648 328.249H559.964C560.355 331.847 562.038 334.702 565.012 336.814C567.987 338.926 571.978 339.982 576.988 339.982C580.197 339.982 583.347 339.689 586.439 339.102C589.531 338.515 592.055 337.792 594.012 336.931L596.36 351.128C595.421 351.597 594.169 352.067 592.603 352.536C591.038 353.005 589.296 353.416 587.379 353.768C585.461 354.12 583.406 354.413 581.215 354.648C579.023 354.883 576.831 355 574.64 355C569.082 355 564.249 354.179 560.14 352.536C556.03 350.893 552.626 348.645 549.925 345.79C547.225 342.935 545.229 339.552 543.937 335.641C542.646 331.73 542 327.506 542 322.969ZM583 316C582.926 314.495 582.684 313.03 582.274 311.604C581.865 310.178 581.232 308.911 580.376 307.802C579.519 306.693 578.44 305.782 577.137 305.069C575.834 304.356 574.215 304 572.279 304C570.418 304 568.817 304.337 567.477 305.01C566.137 305.683 565.02 306.574 564.127 307.683C563.233 308.792 562.545 310.079 562.061 311.545C561.577 313.01 561.223 314.495 561 316H583ZM672 322.519C672 317.217 670.791 312.972 668.372 309.783C665.954 306.594 662.365 305 657.606 305C656.046 305 654.603 305.058 653.277 305.173C651.95 305.288 650.858 305.423 650 305.576V336.58C651.092 337.271 652.516 337.847 654.271 338.308C656.027 338.769 657.801 339 659.596 339C667.865 339 672 333.506 672 322.519ZM690 322.95C690 327.675 689.417 331.974 688.252 335.846C687.086 339.719 685.376 343.05 683.123 345.838C680.869 348.627 678.072 350.795 674.73 352.344C671.389 353.894 667.542 354.668 663.19 354.668C660.781 354.668 658.528 354.436 656.429 353.971C654.331 353.506 652.311 352.848 650.368 351.996V375H633V294.485C634.554 294.021 636.341 293.575 638.362 293.149C640.382 292.723 642.5 292.355 644.715 292.046C646.929 291.736 649.183 291.484 651.475 291.29C653.768 291.097 655.963 291 658.061 291C663.112 291 667.62 291.755 671.583 293.266C675.546 294.776 678.888 296.906 681.607 299.656C684.327 302.405 686.406 305.755 687.844 309.705C689.281 313.656 690 318.071 690 322.95ZM722.321 342C724.041 342 725.683 341.962 727.247 341.886C728.811 341.81 730.062 341.696 731 341.545V328.683C730.296 328.531 729.241 328.379 727.833 328.228C726.426 328.076 725.136 328 723.963 328C722.321 328 720.777 328.095 719.33 328.285C717.884 328.474 716.613 328.835 715.518 329.366C714.424 329.897 713.564 330.618 712.938 331.528C712.313 332.439 712 333.577 712 334.943C712 337.599 712.919 339.439 714.756 340.463C716.594 341.488 719.115 342 722.321 342ZM721.208 290C726.355 290 730.645 290.59 734.077 291.77C737.509 292.949 740.259 294.64 742.326 296.842C744.393 299.044 745.855 301.718 746.713 304.864C747.571 308.01 748 311.509 748 315.363V351.933C745.504 352.483 742.033 353.132 737.587 353.879C733.141 354.626 727.759 355 721.442 355C717.464 355 713.856 354.646 710.619 353.938C707.382 353.23 704.594 352.07 702.254 350.458C699.914 348.846 698.12 346.742 696.872 344.147C695.624 341.552 695 338.367 695 334.592C695 330.974 695.721 327.907 697.164 325.39C698.607 322.874 700.538 320.868 702.956 319.374C705.374 317.88 708.143 316.798 711.263 316.13C714.383 315.461 717.62 315.127 720.974 315.127C723.235 315.127 725.244 315.225 726.999 315.422C728.754 315.619 730.177 315.874 731.269 316.189V314.537C731.269 311.549 730.372 309.15 728.578 307.341C726.784 305.532 723.664 304.628 719.219 304.628C716.255 304.628 713.33 304.844 710.444 305.277C707.558 305.709 705.062 306.319 702.956 307.105L700.733 292.949C701.747 292.635 703.014 292.3 704.535 291.946C706.056 291.593 707.714 291.278 709.508 291.003C711.302 290.727 713.193 290.492 715.182 290.295C717.171 290.098 719.18 290 721.208 290ZM759 276.805L776.077 274V292.117H796.593V306.61H776.077V328.234C776.077 331.896 776.708 334.818 777.969 337C779.229 339.182 781.77 340.273 785.59 340.273C787.424 340.273 789.315 340.097 791.264 339.747C793.212 339.396 794.989 338.909 796.593 338.286L799 351.844C796.937 352.701 794.645 353.442 792.123 354.065C789.602 354.688 786.507 355 782.84 355C778.179 355 774.32 354.357 771.264 353.071C768.207 351.786 765.762 349.994 763.928 347.695C762.095 345.396 760.815 342.61 760.089 339.338C759.363 336.065 759 332.442 759 328.468V276.805ZM786 292H839V306H786V292ZM806 276.805L823.077 274V292.117H843.593V306.61H823.077V328.234C823.077 331.896 823.708 334.818 824.969 337C826.229 339.182 828.77 340.273 832.59 340.273C834.424 340.273 836.315 340.097 838.264 339.747C840.212 339.396 841.989 338.909 843.593 338.286L846 351.844C843.937 352.701 841.645 353.442 839.123 354.065C836.602 354.688 833.507 355 829.84 355C825.179 355 821.32 354.357 818.264 353.071C815.207 351.786 812.762 349.994 810.928 347.695C809.095 345.396 807.815 342.61 807.089 339.338C806.363 336.065 806 332.442 806 328.468V276.805ZM848 322.969C848 317.494 848.841 312.703 850.524 308.597C852.207 304.49 854.418 301.068 857.158 298.33C859.897 295.593 863.048 293.52 866.609 292.112C870.171 290.704 873.83 290 877.587 290C886.354 290 893.281 292.679 898.368 298.037C903.456 303.395 906 311.276 906 321.679C906 322.696 905.961 323.81 905.883 325.023C905.804 326.235 905.726 327.31 905.648 328.249H865.964C866.355 331.847 868.038 334.702 871.012 336.814C873.987 338.926 877.978 339.982 882.988 339.982C886.197 339.982 889.347 339.689 892.439 339.102C895.531 338.515 898.055 337.792 900.012 336.931L902.36 351.128C901.421 351.597 900.169 352.067 898.603 352.536C897.038 353.005 895.296 353.416 893.379 353.768C891.461 354.12 889.406 354.413 887.215 354.648C885.023 354.883 882.831 355 880.64 355C875.082 355 870.249 354.179 866.14 352.536C862.03 350.893 858.626 348.645 855.925 345.79C853.225 342.935 851.229 339.552 849.937 335.641C848.646 331.73 848 327.506 848 322.969ZM889 316C888.926 314.495 888.684 313.03 888.274 311.604C887.865 310.178 887.232 308.911 886.376 307.802C885.519 306.693 884.44 305.782 883.137 305.069C881.834 304.356 880.215 304 878.279 304C876.418 304 874.817 304.337 873.477 305.01C872.137 305.683 871.02 306.574 870.127 307.683C869.233 308.792 868.545 310.079 868.061 311.545C867.577 313.01 867.223 314.495 867 316H889ZM952.076 307.777C950.517 307.385 948.684 306.975 946.579 306.545C944.474 306.115 942.213 305.899 939.795 305.899C938.704 305.899 937.398 305.997 935.877 306.193C934.357 306.388 933.207 306.603 932.427 306.838V354H915V295.575C918.119 294.48 921.803 293.444 926.053 292.466C930.302 291.489 935.039 291 940.263 291C941.199 291 942.329 291.059 943.655 291.176C944.981 291.293 946.306 291.45 947.632 291.645C948.957 291.841 950.283 292.075 951.608 292.349C952.934 292.623 954.064 292.955 955 293.346L952.076 307.777ZM960 294.513C962.957 293.654 966.771 292.854 971.441 292.112C976.11 291.371 981.013 291 986.15 291C991.364 291 995.703 291.683 999.166 293.049C1002.63 294.415 1005.37 296.348 1007.4 298.846C1009.42 301.344 1010.86 304.31 1011.72 307.745C1012.57 311.18 1013 315.006 1013 319.221V354H995.606V321.329C995.606 315.708 994.866 311.727 993.388 309.385C991.909 307.043 989.146 305.872 985.099 305.872C983.854 305.872 982.531 305.93 981.13 306.047C979.729 306.164 978.484 306.301 977.394 306.457V354H960V294.513ZM1042.12 340.803C1045.29 340.803 1047.54 340.49 1048.85 339.865C1050.17 339.239 1050.82 338.026 1050.82 336.227C1050.82 334.819 1049.97 333.588 1048.27 332.532C1046.57 331.476 1043.98 330.283 1040.5 328.953C1037.79 327.936 1035.33 326.88 1033.13 325.785C1030.92 324.69 1029.05 323.38 1027.5 321.855C1025.95 320.329 1024.75 318.511 1023.9 316.399C1023.05 314.287 1022.62 311.745 1022.62 308.773C1022.62 302.984 1024.75 298.409 1029.01 295.045C1033.26 291.682 1039.1 290 1046.53 290C1050.24 290 1053.8 290.332 1057.21 290.997C1060.61 291.662 1063.32 292.386 1065.33 293.168L1062.31 306.778C1060.3 306.074 1058.12 305.448 1055.76 304.901C1053.4 304.353 1050.75 304.079 1047.81 304.079C1042.39 304.079 1039.68 305.605 1039.68 308.655C1039.68 309.359 1039.8 309.985 1040.03 310.533C1040.26 311.08 1040.73 311.608 1041.42 312.116C1042.12 312.625 1043.07 313.172 1044.27 313.759C1045.47 314.346 1046.99 314.991 1048.85 315.695C1052.64 317.103 1055.78 318.491 1058.25 319.86C1060.73 321.229 1062.68 322.715 1064.11 324.319C1065.54 325.922 1066.55 327.702 1067.13 329.657C1067.71 331.613 1068 333.881 1068 336.462C1068 342.563 1065.74 347.178 1061.21 350.307C1056.69 353.436 1050.28 355 1042 355C1036.59 355 1032.08 354.531 1028.49 353.592C1024.89 352.653 1022.39 351.871 1021 351.245L1023.9 337.049C1026.84 338.222 1029.86 339.141 1032.95 339.806C1036.05 340.471 1039.1 340.803 1042.12 340.803Z" fill="white"/>
         </svg>
+        <div class="lang-switch" role="group" aria-label="Language / Langue">
+          <button type="button" lang="en" data-lang="en" aria-pressed="true">English</button>
+          <button type="button" lang="fr" data-lang="fr" aria-pressed="false">Français</button>
+        </div>
       </div>
 
       <!-- Body -->
       <div class="dialog-body">
-        <p class="dialog-description" id="dialog-desc">
+        <p class="dialog-description" id="dialog-desc" data-i18n-html="desc">
           Choose one page or a whole site, enter the address, pick the tools, then select
           <strong>Audit page</strong> or <strong>Audit site</strong>. The audit server
           (<code>audit_server.py</code>) must be running on port&nbsp;5001.
         </p>
 
         <fieldset id="mode-group">
-          <legend>What to audit</legend>
+          <legend data-i18n="modeLegend">What to audit</legend>
           <div class="check-item">
             <input type="radio" id="mode-page" name="mode" value="page" checked />
             <label for="mode-page">
-              One page
-              <span class="label-hint">Checks the single address you enter.</span>
+              <span data-i18n="modePage">One page</span>
+              <span class="label-hint" data-i18n="modePageHint">Checks the single address you enter.</span>
             </label>
           </div>
           <div class="check-item">
             <input type="radio" id="mode-site" name="mode" value="site" />
             <label for="mode-site">
-              A whole site
-              <span class="label-hint">Reads the site&rsquo;s sitemap and checks every page it lists.</span>
+              <span data-i18n="modeSite">A whole site</span>
+              <span class="label-hint" data-i18n="modeSiteHint">Reads the site&rsquo;s sitemap and checks every page it lists.</span>
             </label>
           </div>
         </fieldset>
@@ -582,23 +599,23 @@
             aria-describedby="url-hint url-error"
             aria-required="true"
           />
-          <span id="url-hint" class="url-hint" hidden>
+          <span id="url-hint" class="url-hint" hidden data-i18n-html="urlHint">
             Usually the site address plus <code>/sitemap.xml</code>. WordPress sites use
             <code>/wp-sitemap.xml</code>, or <code>/sitemap_index.xml</code> with Yoast SEO.
           </span>
-          <span id="url-error" class="url-error" role="alert" aria-hidden="true">
+          <span id="url-error" class="url-error" role="alert" aria-hidden="true" data-i18n="urlError">
             Please enter a valid URL starting with https:// or http://
           </span>
         </div>
 
         <fieldset>
-          <legend>Audit Tools</legend>
+          <legend data-i18n="toolsLegend">Audit Tools</legend>
 
           <div class="check-item">
             <input type="checkbox" id="tool-axe" name="tools" value="axe" checked />
             <label for="tool-axe">
               axe-core
-              <span class="label-hint">Deep WCAG 2.1/2.2 violation scan via headless Chromium &mdash; requires Playwright</span>
+              <span class="label-hint" data-i18n="axeHint">Deep WCAG 2.1/2.2 violation scan via headless Chromium &mdash; requires Playwright</span>
             </label>
           </div>
 
@@ -606,7 +623,7 @@
             <input type="checkbox" id="tool-lighthouse" name="tools" value="lighthouse" checked />
             <label for="tool-lighthouse">
               Lighthouse
-              <span class="label-hint">Accessibility &amp; performance scoring &mdash; requires Node.js and the lighthouse CLI</span>
+              <span class="label-hint" data-i18n="lhHint">Accessibility &amp; performance scoring &mdash; requires Node.js and the lighthouse CLI</span>
             </label>
           </div>
 
@@ -614,34 +631,34 @@
             <input type="checkbox" id="tool-wave" name="tools" value="wave" checked />
             <label for="tool-wave">
               WAVE API
-              <span class="label-hint">Visual accessibility categories from WebAIM &mdash; requires WAVE_API_KEY in a11y_agent.env</span>
+              <span class="label-hint" data-i18n="waveHint">Visual accessibility categories from WebAIM &mdash; requires WAVE_API_KEY in a11y_agent.env</span>
             </label>
           </div>
         </fieldset>
 
         <fieldset id="sampling-group" hidden>
-          <legend>Where to run WAVE and Lighthouse</legend>
+          <legend data-i18n="samplingLegend">Where to run WAVE and Lighthouse</legend>
           <div class="check-item">
             <input type="radio" id="sample-type" name="sampling" value="1" checked />
             <label for="sample-type">
-              One page of each type
-              <span class="label-hint">axe still checks every page. Saves WAVE credits.</span>
+              <span data-i18n="sampleType">One page of each type</span>
+              <span class="label-hint" data-i18n="sampleTypeHint">axe still checks every page. Saves WAVE credits.</span>
             </label>
           </div>
           <div class="check-item">
             <input type="radio" id="sample-all" name="sampling" value="0" />
             <label for="sample-all">
-              Every page
-              <span class="label-hint">Uses WAVE credits for every page in the sitemap.</span>
+              <span data-i18n="sampleAll">Every page</span>
+              <span class="label-hint" data-i18n="sampleAllHint">Uses WAVE credits for every page in the sitemap.</span>
             </label>
           </div>
         </fieldset>
 
         <details class="report-settings" id="report-settings">
-          <summary>Report Settings <span style="font-weight:400;text-transform:none;letter-spacing:0">(optional — for PDF cover info)</span></summary>
+          <summary><span data-i18n="settingsSummary">Report Settings</span> <span style="font-weight:400;text-transform:none;letter-spacing:0" data-i18n="settingsOptional">(optional — for PDF cover info)</span></summary>
           <div class="report-settings-body">
             <div class="settings-group">
-              <label class="settings-label" for="client-name">Client Company Name</label>
+              <label class="settings-label" for="client-name" data-i18n="clientName">Client Company Name</label>
               <input
                 type="text"
                 id="client-name"
@@ -651,8 +668,8 @@
               />
             </div>
             <div class="settings-group">
-              <label class="settings-label" for="client-logo">Client Logo</label>
-              <span class="settings-hint" id="client-logo-hint">PNG, JPG, SVG, or WebP — shown in the PDF report header</span>
+              <label class="settings-label" for="client-logo" data-i18n="clientLogo">Client Logo</label>
+              <span class="settings-hint" id="client-logo-hint" data-i18n="clientLogoHint">PNG, JPG, SVG, or WebP — shown in the PDF report header</span>
               <input
                 type="file"
                 id="client-logo"
@@ -660,7 +677,7 @@
                 accept="image/*"
                 aria-describedby="client-logo-hint"
               />
-              <img id="logo-preview" class="logo-preview" alt="Client logo preview" />
+              <img id="logo-preview" class="logo-preview" alt="Client logo preview" data-i18n-attr="alt:logoPreviewAlt" />
             </div>
           </div>
         </details>
@@ -668,7 +685,7 @@
 
       <!-- Footer -->
       <div class="dialog-footer">
-        <button type="button" class="btn btn-export" id="btn-export" hidden>Export PDF</button>
+        <button type="button" class="btn btn-export" id="btn-export" hidden data-i18n="export">Export PDF</button>
         <button type="button" class="btn btn-secondary" id="btn-cancel">Cancel</button>
         <button type="button" class="btn btn-primary" id="btn-run">Audit page</button>
       </div>
@@ -686,7 +703,7 @@
             <span id="print-client-name" class="print-client-name"></span>
           </div>
           <div class="print-meta">
-            <strong>Accessibility Audit Report</strong>
+            <strong data-i18n="printTitle">Accessibility Audit Report</strong>
             <span id="print-date"></span>
             <span id="print-url"></span>
           </div>
@@ -695,8 +712,8 @@
 
       <!-- Results -->
       <section class="results-section" id="results-section" aria-labelledby="results-heading" hidden>
-        <h2 class="results-heading" id="results-heading">Results</h2>
-        <p class="results-url"><strong>Scanned:</strong> <span id="results-url-display"></span></p>
+        <h2 class="results-heading" id="results-heading" data-i18n="results">Results</h2>
+        <p class="results-url"><strong data-i18n="scanned">Scanned:</strong> <span id="results-url-display"></span></p>
 
         <div id="results-site" hidden>
           <p class="site-progress-text" id="site-progress-text">Starting&hellip;</p>
@@ -730,6 +747,144 @@
   <script>
     const SERVER    = 'http://127.0.0.1:5001';
     const AUDIT_URL = `${SERVER}/audit`;
+
+    // ── Language (English / Français) ───────────────
+    const NB = ' ';  // no-break space before French : ; ? !
+    const STR = {
+      en: {
+        docTitle: 'Usable Patterns — Accessibility Audit',
+        logoLabel: 'Usable Patterns Accessibility Audit',
+        desc: 'Choose one page or a whole site, enter the address, pick the tools, then select <strong>Audit page</strong> or <strong>Audit site</strong>. The audit server (<code>audit_server.py</code>) must be running on port&nbsp;5001.',
+        modeLegend: 'What to audit', modePage: 'One page', modePageHint: 'Checks the single address you enter.',
+        modeSite: 'A whole site', modeSiteHint: 'Reads the site’s sitemap and checks every page it lists.',
+        urlPage: 'Page URL to audit', urlSite: 'Sitemap URL',
+        urlHint: 'Usually the site address plus <code>/sitemap.xml</code>. WordPress sites use <code>/wp-sitemap.xml</code>, or <code>/sitemap_index.xml</code> with Yoast SEO.',
+        urlError: 'Please enter a valid URL starting with https:// or http://',
+        toolsLegend: 'Audit Tools',
+        axeHint: 'Deep WCAG 2.1/2.2 violation scan via headless Chromium — requires Playwright',
+        lhHint: 'Accessibility & performance scoring — requires Node.js and the lighthouse CLI',
+        waveHint: 'Visual accessibility categories from WebAIM — requires WAVE_API_KEY in a11y_agent.env',
+        samplingLegend: 'Where to run WAVE and Lighthouse', sampleType: 'One page of each type',
+        sampleTypeHint: 'axe still checks every page. Saves WAVE credits.', sampleAll: 'Every page',
+        sampleAllHint: 'Uses WAVE credits for every page in the sitemap.',
+        settingsSummary: 'Report Settings', settingsOptional: '(optional — for PDF cover info)',
+        clientName: 'Client Company Name', clientLogo: 'Client Logo',
+        clientLogoHint: 'PNG, JPG, SVG, or WebP — shown in the PDF report header', logoPreviewAlt: 'Client logo preview',
+        export: 'Export PDF', cancel: 'Cancel', stop: 'Stop audit', auditPage: 'Audit page', auditSite: 'Audit site',
+        auditing: 'Auditing…', running: 'Running…', printTitle: 'Accessibility Audit Report',
+        results: 'Results', scanned: 'Scanned:', starting: 'Starting…',
+        pages: n => `${n} page${n === 1 ? '' : 's'}`,
+        kinds: n => `${n} kind${n === 1 ? '' : 's'} of issue`,
+        checked: (done, total) => `Checked ${done} of ${total} page${total === 1 ? '' : 's'}.`,
+        state: { finished: 'Finished.', stopped: 'Stopped before the end.', paused: 'Paused: the site started blocking requests.',
+                 failed: 'The audit failed.', interrupted: 'Interrupted before the end.' },
+        found: (k, p) => `Found ${k} across ${p}.`,
+        mostCommon: 'Most common issues', thTool: 'Tool', thIssue: 'Issue', thSeverity: 'Severity', thWcag: 'WCAG',
+        thPages: 'Pages', thInstances: 'Instances', byType: 'Pages by type', thPageType: 'Page type',
+        thAxe: 'With axe violations', thFailed: 'Failed to load',
+        noIssues: 'No issues reported by the automated tools.', filesLabel: 'Full results on this computer:',
+        note: 'Automated tools catch only part of WCAG. Clean results do not show conformance, and interactive states were not exercised.',
+        resultsBelow: 'Results are below.',
+        lostContact: m => `Lost contact with the audit server: ${m}`, statusUnavailable: 'Site audit status unavailable.',
+        readingSitemap: 'Reading the sitemap…', readingSitemapAt: u => `Reading the sitemap at ${u}`,
+        auditingPages: (n, w) => `Auditing ${n} page${n === 1 ? '' : 's'}` + (w === undefined ? '.' : `, with WAVE on ${w} of them.`),
+        warning: m => ` Warning: ${m}`,
+        noServer: u => `Could not reach the audit server at ${u}. Make sure audit_server.py is running: python3 audit_server.py`,
+        siteNoStart: 'Site audit could not start. See the message below.',
+        runningAudit: (tools, u) => `Running ${tools} audit on ${u}`,
+        auditComplete: 'Audit complete. Review results below.', auditFailed: 'Audit failed. See error messages below.',
+        cancelled: 'Audit cancelled.', stopping: 'Stopping after the current page…', serverError: c => `Server error ${c}`,
+        noViolations: n => `No violations — ${n} rule${n === 1 ? '' : 's'} passed`,
+        violationsFound: n => `${n} violation${n === 1 ? '' : 's'} found`,
+        elements: n => `${n} element${n === 1 ? '' : 's'}`, learnMore: 'Learn more',
+        severity: {},
+        lh: { performance: 'Performance', accessibility: 'Accessibility', 'best-practices': 'Best Practices', seo: 'SEO' },
+        outOf100: (l, n) => `${l}: ${n} out of 100`, failedAudits: 'Failed accessibility audits',
+        wave: { error: 'Errors', contrast: 'Contrast', alert: 'Alerts', feature: 'Features', structure: 'Structure', aria: 'ARIA' },
+        waveError: m => `WAVE API error: ${m}`, unknownError: 'Unknown error',
+        credits: n => `${n} API credit${n === 1 ? '' : 's'} remaining`, countsByCategory: 'Issue counts by category',
+        locale: 'en-US',
+      },
+      fr: {
+        docTitle: 'Usable Patterns — Audit d’accessibilité',
+        logoLabel: 'Audit d’accessibilité Usable Patterns',
+        desc: 'Choisissez une page ou un site entier, saisissez l’adresse, sélectionnez les outils, puis choisissez <strong>Auditer la page</strong> ou <strong>Auditer le site</strong>. Le serveur d’audit (<code>audit_server.py</code>) doit être lancé sur le port&nbsp;5001.',
+        modeLegend: `Que voulez-vous auditer${NB}?`, modePage: 'Une page', modePageHint: 'Vérifie l’adresse que vous saisissez.',
+        modeSite: 'Un site entier', modeSiteHint: 'Lit le plan du site (sitemap) et vérifie chaque page qu’il contient.',
+        urlPage: 'Adresse de la page à auditer', urlSite: 'Adresse du plan du site (sitemap)',
+        urlHint: 'En général, l’adresse du site suivie de <code>/sitemap.xml</code>. Les sites WordPress utilisent <code>/wp-sitemap.xml</code>, ou <code>/sitemap_index.xml</code> avec Yoast SEO.',
+        urlError: 'Saisissez une adresse valide qui commence par https:// ou http://',
+        toolsLegend: 'Outils d’audit',
+        axeHint: 'Analyse approfondie des non-conformités WCAG 2.1/2.2 dans Chromium sans interface — nécessite Playwright',
+        lhHint: 'Scores d’accessibilité et de performance — nécessite Node.js et l’outil lighthouse en ligne de commande',
+        waveHint: 'Catégories d’accessibilité visuelles de WebAIM — nécessite WAVE_API_KEY dans a11y_agent.env',
+        samplingLegend: 'Où lancer WAVE et Lighthouse', sampleType: 'Une page de chaque type',
+        sampleTypeHint: 'axe vérifie quand même chaque page. Économise les crédits WAVE.', sampleAll: 'Toutes les pages',
+        sampleAllHint: 'Utilise des crédits WAVE pour chaque page du plan du site.',
+        settingsSummary: 'Paramètres du rapport', settingsOptional: '(facultatif — pour la page de garde du PDF)',
+        clientName: 'Nom de l’entreprise cliente', clientLogo: 'Logo du client',
+        clientLogoHint: 'PNG, JPG, SVG ou WebP — affiché en en-tête du rapport PDF', logoPreviewAlt: 'Aperçu du logo du client',
+        export: 'Exporter en PDF', cancel: 'Annuler', stop: 'Arrêter l’audit', auditPage: 'Auditer la page', auditSite: 'Auditer le site',
+        auditing: 'Audit en cours…', running: 'En cours…', printTitle: 'Rapport d’audit d’accessibilité',
+        results: 'Résultats', scanned: `Analysé${NB}:`, starting: 'Démarrage…',
+        pages: n => `${n} page${n > 1 ? 's' : ''}`,
+        kinds: n => `${n} type${n > 1 ? 's' : ''} de problème`,
+        checked: (done, total) => `Pages vérifiées${NB}: ${done} sur ${total}.`,
+        state: { finished: 'Terminé.', stopped: 'Arrêté avant la fin.', paused: `En pause${NB}: le site a commencé à bloquer les requêtes.`,
+                 failed: 'L’audit a échoué.', interrupted: 'Interrompu avant la fin.' },
+        found: (k, p) => `${k[0].toUpperCase() + k.slice(1)} sur ${p}.`,
+        mostCommon: 'Problèmes les plus fréquents', thTool: 'Outil', thIssue: 'Problème', thSeverity: 'Gravité', thWcag: 'WCAG',
+        thPages: 'Pages', thInstances: 'Occurrences', byType: 'Pages par type', thPageType: 'Type de page',
+        thAxe: 'Avec erreurs axe', thFailed: 'Échec du chargement',
+        noIssues: 'Aucun problème signalé par les outils automatiques.', filesLabel: `Résultats complets sur cet ordinateur${NB}:`,
+        note: 'Les outils automatiques ne couvrent qu’une partie des critères WCAG. Un résultat sans erreur ne prouve pas la conformité, et les états interactifs n’ont pas été testés.',
+        resultsBelow: 'Les résultats sont ci-dessous.',
+        lostContact: m => `Connexion perdue avec le serveur d’audit${NB}: ${m}`, statusUnavailable: 'État de l’audit du site indisponible.',
+        readingSitemap: 'Lecture du plan du site…', readingSitemapAt: u => `Lecture du plan du site${NB}: ${u}`,
+        auditingPages: (n, w) => `Audit de ${n} page${n > 1 ? 's' : ''}` + (w === undefined ? '.' : `, dont ${w} avec WAVE.`),
+        warning: m => ` Attention${NB}: ${m}`,
+        noServer: u => `Impossible de joindre le serveur d’audit à ${u}. Vérifiez que audit_server.py est lancé${NB}: python3 audit_server.py`,
+        siteNoStart: 'L’audit du site n’a pas pu démarrer. Voir le message ci-dessous.',
+        runningAudit: (tools, u) => `Audit ${tools} en cours sur ${u}`,
+        auditComplete: 'Audit terminé. Consultez les résultats ci-dessous.', auditFailed: 'L’audit a échoué. Voir les messages d’erreur ci-dessous.',
+        cancelled: 'Audit annulé.', stopping: 'Arrêt après la page en cours…', serverError: c => `Erreur du serveur ${c}`,
+        noViolations: n => `Aucune erreur — ${n} règle${n > 1 ? 's' : ''} respectée${n > 1 ? 's' : ''}`,
+        violationsFound: n => `${n} erreur${n > 1 ? 's' : ''} trouvée${n > 1 ? 's' : ''}`,
+        elements: n => `${n} élément${n > 1 ? 's' : ''}`, learnMore: 'En savoir plus',
+        severity: { critical: 'critique', serious: 'grave', moderate: 'modéré', minor: 'mineur',
+                    error: 'erreur', contrast: 'contraste', alert: 'alerte', failed: 'échec' },
+        lh: { performance: 'Performance', accessibility: 'Accessibilité', 'best-practices': 'Bonnes pratiques', seo: 'SEO' },
+        outOf100: (l, n) => `${l}${NB}: ${n} sur 100`, failedAudits: 'Audits d’accessibilité échoués',
+        wave: { error: 'Erreurs', contrast: 'Contraste', alert: 'Alertes', feature: 'Fonctionnalités', structure: 'Structure', aria: 'ARIA' },
+        waveError: m => `Erreur de l’API WAVE${NB}: ${m}`, unknownError: 'Erreur inconnue',
+        credits: n => `${n} crédit${n > 1 ? 's' : ''} API restant${n > 1 ? 's' : ''}`, countsByCategory: 'Nombre de problèmes par catégorie',
+        locale: 'fr-FR',
+      },
+    };
+    let LANG = 'en';
+    const t = (key, ...args) => { const v = STR[LANG][key] ?? STR.en[key]; return typeof v === 'function' ? v(...args) : v; };
+    const sev = s => STR[LANG].severity[s] || s;
+    const fmt = n => Number(n).toLocaleString(t('locale'));
+
+    function storedLang() {
+      try { return localStorage.getItem('a11yagent-lang'); } catch { return null; }
+    }
+
+    function setLang(lang) {
+      LANG = STR[lang] ? lang : 'en';
+      document.documentElement.lang = LANG;
+      document.title = t('docTitle');
+      document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+      document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
+      document.querySelectorAll('[data-i18n-attr]').forEach(el => {
+        el.dataset.i18nAttr.split(';').forEach(pair => { const [attr, key] = pair.split(':'); el.setAttribute(attr, t(key)); });
+      });
+      document.querySelectorAll('.lang-switch button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === LANG)));
+      try { localStorage.setItem('a11yagent-lang', LANG); } catch { /* storage may be unavailable */ }
+      applyMode();
+      cancelBtn.textContent = siteRunId ? t('stop') : t('cancel');
+    }
+
 
     const toolCheckboxes = document.querySelectorAll('input[name="tools"]');
     const runBtn    = document.getElementById('btn-run');
@@ -799,13 +954,13 @@
     let siteRunId = null, pollTimer = null, lastAnnounced = -1;
 
     const siteMode = () => document.getElementById('mode-site').checked;
-    const pages = n => `${n} page${n === 1 ? '' : 's'}`;
-    const kinds = n => `${n} kind${n === 1 ? '' : 's'} of issue`;
-    const idleLabel = () => (siteMode() ? 'Audit site' : 'Audit page');
+    const pages = n => t('pages', n);
+    const kinds = n => t('kinds', n);
+    const idleLabel = () => (siteMode() ? t('auditSite') : t('auditPage'));
 
     function applyMode() {
       const site = siteMode();
-      urlLabel.textContent = site ? 'Sitemap URL' : 'Page URL to audit';
+      urlLabel.textContent = site ? t('urlSite') : t('urlPage');
       urlInput.placeholder = site ? 'https://www.example.com/sitemap.xml' : 'https://www.example.com/';
       urlHint.hidden = !site;
       samplingGroup.hidden = !site;
@@ -816,7 +971,7 @@
     async function api(path, options) {
       const resp = await fetch(`${SERVER}${path}`, options);
       const data = await resp.json();
-      if (!resp.ok) throw new Error(data.error || `Server error ${resp.status}`);
+      if (!resp.ok) throw new Error(data.error || t('serverError', resp.status));
       return data;
     }
 
@@ -824,7 +979,7 @@
       clearInterval(pollTimer);
       pollTimer = null;
       siteRunId = null;
-      cancelBtn.textContent = 'Cancel';
+      cancelBtn.textContent = t('cancel');
       runBtn.textContent = idleLabel();
       updateRunButton();
     }
@@ -833,42 +988,40 @@
       const total = st.pages_total || 0, done = st.pages_done || 0;
       siteBar.max = Math.max(total, 1);
       siteBar.value = done;
-      siteText.textContent = `Checked ${done} of ${pages(total)}.`;
+      siteText.textContent = t('checked', done, total);
       const quarter = total ? Math.floor((done / total) * 4) : 0;
       if (quarter > lastAnnounced && quarter < 4) {
         lastAnnounced = quarter;
-        status.textContent = `Checked ${done} of ${pages(total)}.`;
+        status.textContent = t('checked', done, total);
       }
     }
 
     function renderSiteReport(rep) {
-      const words = { finished: 'Finished.', stopped: 'Stopped before the end.',
-                      paused: 'Paused: the site started blocking requests.', failed: 'The audit failed.',
-                      interrupted: 'Interrupted before the end.' };
-      siteText.textContent = `${words[rep.state] || rep.state} Checked ${rep.pages_done} of ${pages(rep.pages_total)}.`;
+      const stateWord = t('state')[rep.state] || rep.state;
+      siteText.textContent = `${stateWord} ${t('checked', rep.pages_done, rep.pages_total)}`;
       const rows = (rep.top_issues || []).map(i => `
         <tr><td>${escHtml(i.tool)}</td><td>${escHtml(i.description || i.rule)}<br><code>${escHtml(i.rule)}</code></td>
-        <td>${escHtml(i.severity)}</td><td>${escHtml(i.wcag || '')}</td>
-        <td class="num">${i.pages_affected}</td><td class="num">${i.instances}</td></tr>`).join('');
+        <td>${escHtml(sev(i.severity))}</td><td>${escHtml(i.wcag || '')}</td>
+        <td class="num">${fmt(i.pages_affected)}</td><td class="num">${fmt(i.instances)}</td></tr>`).join('');
       const types = Object.entries(rep.templates || {}).map(([name, t]) => `
         <tr><td>${escHtml(name)}</td><td class="num">${t.pages}</td>
         <td class="num">${t.pages_with_axe_violations}</td><td class="num">${t.pages_with_errors}</td></tr>`).join('');
       const files = rep.files || {};
       siteReport.innerHTML = `
-        <p class="site-summary">Found ${kinds(rep.unique_issues)} across ${pages(rep.pages_done)}.
+        <p class="site-summary">${t('found', kinds(rep.unique_issues), pages(rep.pages_done))}
           ${rep.detail ? escHtml(rep.detail) : ''}</p>
-        ${rows ? `<table class="site-table"><caption>Most common issues</caption>
-          <thead><tr><th scope="col">Tool</th><th scope="col">Issue</th><th scope="col">Severity</th>
-          <th scope="col">WCAG</th><th scope="col" class="num">Pages</th><th scope="col" class="num">Instances</th></tr></thead>
-          <tbody>${rows}</tbody></table>` : '<p class="results-pass">&#10003; No issues reported by the automated tools.</p>'}
-        ${types ? `<table class="site-table"><caption>Pages by type</caption>
-          <thead><tr><th scope="col">Page type</th><th scope="col" class="num">Pages</th>
-          <th scope="col" class="num">With axe violations</th><th scope="col" class="num">Failed to load</th></tr></thead>
+        ${rows ? `<table class="site-table"><caption>${t('mostCommon')}</caption>
+          <thead><tr><th scope="col">${t('thTool')}</th><th scope="col">${t('thIssue')}</th><th scope="col">${t('thSeverity')}</th>
+          <th scope="col">${t('thWcag')}</th><th scope="col" class="num">${t('thPages')}</th><th scope="col" class="num">${t('thInstances')}</th></tr></thead>
+          <tbody>${rows}</tbody></table>` : `<p class="results-pass">&#10003; ${t('noIssues')}</p>`}
+        ${types ? `<table class="site-table"><caption>${t('byType')}</caption>
+          <thead><tr><th scope="col">${t('thPageType')}</th><th scope="col" class="num">${t('thPages')}</th>
+          <th scope="col" class="num">${t('thAxe')}</th><th scope="col" class="num">${t('thFailed')}</th></tr></thead>
           <tbody>${types}</tbody></table>` : ''}
-        <p class="site-files"><strong>Full results on this computer:</strong><br>
+        <p class="site-files"><strong>${t('filesLabel')}</strong><br>
           ${Object.values(files).map(f => `<code>${escHtml(f)}</code>`).join('<br>')}</p>
-        <p class="site-note">${escHtml(rep.note || '')}</p>`;
-      status.textContent = `Site audit ${rep.state}. Found ${kinds(rep.unique_issues)} across ${pages(rep.pages_done)}. Results are below.`;
+        <p class="site-note">${escHtml(t('note'))}</p>`;
+      status.textContent = `${stateWord} ${t('found', kinds(rep.unique_issues), pages(rep.pages_done))} ${t('resultsBelow')}`;
       exportBtn.hidden = false;
     }
 
@@ -884,8 +1037,8 @@
         }
       } catch (err) {
         finishSiteRun();
-        siteText.textContent = `Lost contact with the audit server: ${err.message}`;
-        status.textContent = 'Site audit status unavailable.';
+        siteText.textContent = t('lostContact', err.message);
+        status.textContent = t('statusUnavailable');
       }
     }
 
@@ -897,13 +1050,13 @@
       siteBar.value = 0;
       siteBar.max = 1;
       lastAnnounced = -1;
-      siteText.textContent = 'Reading the sitemap…';
-      status.textContent = `Reading the sitemap at ${sitemapUrl}`;
+      siteText.textContent = t('readingSitemap');
+      status.textContent = t('readingSitemapAt', sitemapUrl);
       const sampled = Number(document.querySelector('input[name="sampling"]:checked').value);
       try {
         const st = await api('/batch', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ sitemap_url: sitemapUrl, tools, sampled_per_template: sampled }),
+          body: JSON.stringify({ sitemap_url: sitemapUrl, tools, sampled_per_template: sampled, lang: LANG }),
         });
         siteRunId = st.run_id;
         if (st.wave_credit_warning) {
@@ -911,22 +1064,21 @@
           siteWarning.hidden = false;
         }
         const waveCount = (st.planned_requests || {}).wave;
-        status.textContent = `Auditing ${pages(st.pages_total)}` +
-          (waveCount !== undefined ? `, with WAVE on ${waveCount} of them.` : '.') +
-          (st.wave_credit_warning ? ` Warning: ${st.wave_credit_warning}` : '');
+        status.textContent = t('auditingPages', st.pages_total, waveCount) +
+          (st.wave_credit_warning ? t('warning', st.wave_credit_warning) : '');
         lastAnnounced = 0;  // keep the start announcement; progress is announced from 25%
         showProgress(st);
-        runBtn.textContent = 'Auditing…';
+        runBtn.textContent = t('auditing');
         runBtn.disabled = true;
-        cancelBtn.textContent = 'Stop audit';
+        cancelBtn.textContent = t('stop');
         pollTimer = setInterval(pollSite, 3000);
       } catch (err) {
         const reason = err instanceof TypeError
-          ? `Could not reach the audit server at ${SERVER}. Make sure audit_server.py is running: python3 audit_server.py`
+          ? t('noServer', SERVER)
           : err.message;
         siteText.textContent = '';
         siteReport.innerHTML = `<p class="results-error">${escHtml(reason)}</p>`;
-        status.textContent = 'Site audit could not start. See the message below.';
+        status.textContent = t('siteNoStart');
         finishSiteRun();
       }
     }
@@ -943,7 +1095,7 @@
       if (data.error) { el.innerHTML = `<p class="results-error">${escHtml(data.error)}</p>`; return; }
       const count = data.violation_count;
       if (count === 0) {
-        el.innerHTML = `<p class="results-pass">&#10003; No violations &mdash; ${data.passes} rule${data.passes !== 1 ? 's' : ''} passed</p>`;
+        el.innerHTML = `<p class="results-pass">&#10003; ${t('noViolations', data.passes)}</p>`;
         return;
       }
       const order = ['critical', 'serious', 'moderate', 'minor'];
@@ -954,37 +1106,37 @@
         return `
           <div class="violation-card violation-card--${impact}">
             <div class="violation-header">
-              <span class="impact-badge impact--${impact}">${escHtml(impact)}</span>
+              <span class="impact-badge impact--${impact}">${escHtml(sev(impact))}</span>
               <code class="violation-id">${escHtml(v.id)}</code>
-              <span class="violation-nodes">${v.nodes} element${v.nodes !== 1 ? 's' : ''}</span>
+              <span class="violation-nodes">${t('elements', v.nodes)}</span>
             </div>
             <p class="violation-desc">${escHtml(v.description)}</p>
             <div class="violation-footer">
               ${badges}
-              ${v.help_url ? `<a class="violation-link" href="${escHtml(v.help_url)}" target="_blank" rel="noopener noreferrer">Learn more &#8599;</a>` : ''}
+              ${v.help_url ? `<a class="violation-link" href="${escHtml(v.help_url)}" target="_blank" rel="noopener noreferrer">${t('learnMore')} &#8599;</a>` : ''}
             </div>
           </div>`;
       }).join('');
-      el.innerHTML = `<p class="violation-summary">${count} violation${count !== 1 ? 's' : ''} found</p>${cards}`;
+      el.innerHTML = `<p class="violation-summary">${t('violationsFound', count)}</p>${cards}`;
     }
 
     function renderLighthouse(data) {
       const el = document.getElementById('results-lighthouse-content');
       if (data.error) { el.innerHTML = `<p class="results-error">${escHtml(data.error)}</p>`; return; }
       const scoreClass = s => s >= 90 ? 'good' : s >= 50 ? 'average' : 'poor';
-      const names = { performance: 'Performance', accessibility: 'Accessibility', 'best-practices': 'Best Practices', seo: 'SEO' };
+      const names = t('lh');
       const cards = Object.entries(data.scores || {})
         .filter(([, s]) => s !== null)
         .map(([key, score]) => {
           const label = names[key] || key;
-          return `<div class="score-card score--${scoreClass(score)}" role="group" aria-label="${label}: ${score} out of 100">
+          return `<div class="score-card score--${scoreClass(score)}" role="group" aria-label="${t('outOf100', label, score)}">
             <div class="score-value" aria-hidden="true">${score}</div>
             <div class="score-label" aria-hidden="true">${label}</div>
           </div>`;
         }).join('');
       const failures = data.accessibility_failures || [];
       const failList = failures.length ? `
-        <p class="failures-heading">Failed accessibility audits</p>
+        <p class="failures-heading">${t('failedAudits')}</p>
         <ul class="failures-list">
           ${failures.map(f => `<li><strong>${escHtml(f.title)}</strong>${f.description ? ` &mdash; ${escHtml(f.description)}` : ''}</li>`).join('')}
         </ul>` : '';
@@ -995,17 +1147,17 @@
       const el = document.getElementById('results-wave-content');
       if (data.error) { el.innerHTML = `<p class="results-error">${escHtml(data.error)}</p>`; return; }
       if (!data.status || !data.status.success) {
-        el.innerHTML = `<p class="results-error">WAVE API error: ${escHtml(data.status?.error || 'Unknown error')}</p>`;
+        el.innerHTML = `<p class="results-error">${escHtml(t('waveError', data.status?.error || t('unknownError')))}</p>`;
         return;
       }
       const cats = data.categories, stats = data.statistics;
       const cards = [
-        { key: 'error', cls: 'error', label: 'Errors' },
-        { key: 'contrast', cls: 'contrast', label: 'Contrast' },
-        { key: 'alert', cls: 'alert', label: 'Alerts' },
-        { key: 'feature', cls: 'feature', label: 'Features' },
-        { key: 'structure', cls: 'structure', label: 'Structure' },
-        { key: 'aria', cls: 'aria', label: 'ARIA' },
+        { key: 'error', cls: 'error', label: t('wave').error },
+        { key: 'contrast', cls: 'contrast', label: t('wave').contrast },
+        { key: 'alert', cls: 'alert', label: t('wave').alert },
+        { key: 'feature', cls: 'feature', label: t('wave').feature },
+        { key: 'structure', cls: 'structure', label: t('wave').structure },
+        { key: 'aria', cls: 'aria', label: t('wave').aria },
       ].map(({ key, cls, label }) => {
         const count = cats[key]?.count ?? 0;
         return `<div class="result-card result-card--${cls}" role="group" aria-label="${label}: ${count}">
@@ -1014,8 +1166,8 @@
         </div>`;
       }).join('');
       el.innerHTML = `
-        <div class="results-grid" role="list" aria-label="Issue counts by category">${cards}</div>
-        <p class="results-credits">${stats.creditsremaining} API credit${stats.creditsremaining !== 1 ? 's' : ''} remaining</p>`;
+        <div class="results-grid" role="list" aria-label="${t('countsByCategory')}">${cards}</div>
+        <p class="results-credits">${t('credits', stats.creditsremaining)}</p>`;
     }
 
     runBtn.addEventListener('click', async () => {
@@ -1027,7 +1179,7 @@
       siteBlock.hidden = true;
 
       document.getElementById('results-url-display').textContent = targetUrl;
-      document.getElementById('print-date').textContent = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+      document.getElementById('print-date').textContent = new Date().toLocaleDateString(t('locale'), { year: 'numeric', month: 'long', day: 'numeric' });
       document.getElementById('print-url').textContent = targetUrl;
 
       // Populate client info in print header
@@ -1050,15 +1202,15 @@
 
       ['axe', 'lighthouse', 'wave'].forEach(tool => {
         document.getElementById(`results-${tool}`).hidden = !selectedTools.includes(tool);
-        document.getElementById(`results-${tool}-content`).innerHTML = '<p class="loading">Running…</p>';
+        document.getElementById(`results-${tool}-content`).innerHTML = `<p class="loading">${t('running')}</p>`;
       });
 
       resultsSection.hidden = false;
       exportBtn.hidden = true;
       if (siteMode()) { await runSite(targetUrl, selectedTools); return; }
-      runBtn.textContent = 'Running…';
+      runBtn.textContent = t('running');
       runBtn.disabled = true;
-      status.textContent = `Running ${selectedTools.join(', ')} audit on ${targetUrl}`;
+      status.textContent = t('runningAudit', selectedTools.join(', '), targetUrl);
 
       try {
         const resp = await fetch(AUDIT_URL, {
@@ -1067,17 +1219,19 @@
           body: JSON.stringify({ url: targetUrl, tools: selectedTools }),
         });
         const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || t('serverError', resp.status));
         if (selectedTools.includes('axe')        && data.axe)        renderAxe(data.axe);
         if (selectedTools.includes('lighthouse') && data.lighthouse) renderLighthouse(data.lighthouse);
         if (selectedTools.includes('wave')       && data.wave)        renderWave(data.wave);
-        status.textContent = 'Audit complete. Review results below.';
+        status.textContent = t('auditComplete');
         exportBtn.hidden = false;
-      } catch {
+      } catch (err) {
+        const reason = err instanceof TypeError ? t('noServer', SERVER) : err.message;
         selectedTools.forEach(tool => {
           document.getElementById(`results-${tool}-content`).innerHTML =
-            `<p class="results-error">Could not reach audit server at ${escHtml(AUDIT_URL)}.\nMake sure audit_server.py is running: python3 audit_server.py</p>`;
+            `<p class="results-error">${escHtml(reason)}</p>`;
         });
-        status.textContent = 'Audit failed. See error messages below.';
+        status.textContent = t('auditFailed');
       } finally {
         runBtn.textContent = idleLabel();
         updateRunButton();
@@ -1087,9 +1241,9 @@
     exportBtn.addEventListener('click', () => { window.print(); });
 
     cancelBtn.addEventListener('click', async () => {
-      if (!siteRunId) { status.textContent = 'Audit cancelled.'; return; }
+      if (!siteRunId) { status.textContent = t('cancelled'); return; }
       cancelBtn.disabled = true;
-      status.textContent = 'Stopping after the current page…';
+      status.textContent = t('stopping');
       try { await api(`/batch/${encodeURIComponent(siteRunId)}/stop`, { method: 'POST' }); }
       catch { /* the next status check reports the result */ }
       finally { cancelBtn.disabled = false; pollSite(); }
@@ -1108,8 +1262,16 @@
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     });
 
+    document.querySelectorAll('.lang-switch button').forEach(b =>
+      b.addEventListener('click', () => {
+        setLang(b.dataset.lang);
+        status.textContent = b.dataset.lang === 'fr' ? 'Interface en français.' : 'Interface in English.';
+      }));
+    setLang(storedLang() || ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en'));
+
     urlInput.focus();
   </script>
+
 
 </body>
 </html>

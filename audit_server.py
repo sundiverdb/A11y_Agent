@@ -9,7 +9,8 @@ Endpoints:
                                 Audit one page and return each tool's results.
     POST /batch                 {"sitemap_url": "..."} or {"urls": [...]},
                                 plus optional "tools" and "sampled_per_template"
-                                (1 = WAVE and Lighthouse on one page per page type, 0 = all pages).
+                                (1 = WAVE and Lighthouse on one page per page type, 0 = all pages),
+                                and "lang": "fr" for French messages.
                                 Starts a background site audit and returns its run ID.
     GET  /batch/<run_id>        Progress of a site audit.
     GET  /batch/<run_id>/report Summary of a site audit; also writes pages.csv and issues.csv.
@@ -59,16 +60,18 @@ def _audit_one(url: str, tools: list[str]) -> dict:
 
 def start_batch(payload: dict) -> dict:
     """Start a site audit from a sitemap or a URL list."""
+    lang = "fr" if payload.get("lang") == "fr" else "en"
     urls = list(payload.get("urls") or [])
     if payload.get("sitemap_url"):
         urls += expand_sitemap(payload["sitemap_url"])
         if not urls:
-            raise ValueError("No pages were found in that sitemap. Check the address.")
+            raise ValueError("Aucune page trouvée dans ce plan du site. Vérifiez l'adresse."
+                             if lang == "fr" else "No pages were found in that sitemap. Check the address.")
     tools = validate_tools(payload.get("tools") or ["axe"])
     sampled = int(payload.get("sampled_per_template", 1))
     delay = float(payload.get("delay_seconds", 2.0))
     result = manager.create(urls, tools, delay, sampled)
-    warning = wave_credits.budget_warning(result.get("planned_requests", {}).get("wave", 0))
+    warning = wave_credits.budget_warning(result.get("planned_requests", {}).get("wave", 0), lang)
     if warning:
         result["wave_credit_warning"] = warning
     return result

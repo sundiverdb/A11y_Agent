@@ -105,3 +105,9 @@ def test_stop_endpoint(server: str) -> None:
     code, started = call(server, "/batch", {"urls": PAGES, "tools": ["axe"], "delay_seconds": 5})
     code, st = call(server, f"/batch/{started['run_id']}/stop", {})
     assert code == 200 and st["state"] in ("stopped", "running", "finished")
+
+
+def test_french_messages(server: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(audit_server, "expand_sitemap", lambda url: [])
+    code, body = call(server, "/batch", {"sitemap_url": "https://shop.test/sitemap.xml", "lang": "fr"})
+    assert code == 400 and body["error"].startswith("Aucune page")

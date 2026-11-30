@@ -57,8 +57,11 @@ def record(response: dict[str, Any], url: str = "",
     return state
 
 
-def budget_warning(planned_requests: int) -> str | None:
-    """Return a warning if the planned WAVE requests may exceed the known balance."""
+def budget_warning(planned_requests: int, lang: str = "en") -> str | None:
+    """Return a warning if the planned WAVE requests may exceed the known balance.
+
+    lang="fr" returns the warning in French, for the French interface.
+    """
     state = load()
     if not planned_requests or state is None:
         return None
@@ -66,6 +69,11 @@ def budget_warning(planned_requests: int) -> str | None:
     needed = planned_requests * per
     if needed <= state["credits_remaining"]:
         return None
+    if lang == "fr":
+        return (f"Cet audit prévoit {planned_requests} requêtes WAVE (environ {needed} crédits), mais le "
+                f"dernier solde connu était de {state['credits_remaining']} le {state['checked_at']}. "
+                "Au-delà du solde, WAVE échouera pour les pages restantes. Arrêtez l'audit ou limitez WAVE "
+                "à une page par type.")
     return (f"This run plans {planned_requests} WAVE requests (about {needed} credits), but the "
             f"last known balance was {state['credits_remaining']} on {state['checked_at']}. "
             "Pages past the balance will fail for WAVE. Stop the run or lower the WAVE sampling.")

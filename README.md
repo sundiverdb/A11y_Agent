@@ -64,9 +64,11 @@ See `vendor/ms-act/VENDORED.md` for the pinned commit, licenses and update steps
 1. Double-click `Start A11y Agent.command` in Finder. It starts the local server and opens
    `a11yagent.html`; close its Terminal window to stop the server. (Or run
    `.venv/bin/python audit_server.py` and open the page yourself.)
-2. Choose **One page** and enter a page address, or **A whole site** and enter its sitemap
+2. Pick **English** or **Français** at the top. The choice is remembered, and the page opens in French when the
+   browser is set to French.
+3. Choose **One page** and enter a page address, or **A whole site** and enter its sitemap
    (usually `/sitemap.xml`; WordPress uses `/wp-sitemap.xml`, or `/sitemap_index.xml` with Yoast SEO).
-3. For a whole site, choose where WAVE and Lighthouse run. **One page of each type** keeps WAVE
+4. For a whole site, choose where WAVE and Lighthouse run. **One page of each type** keeps WAVE
    credit use low; axe still checks every page.
 
 Site audits use the same engine as the MCP batch tools: results are saved under
