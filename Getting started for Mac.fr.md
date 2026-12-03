@@ -16,6 +16,10 @@ et vous ne la faites qu'une fois.
 - Un Mac connecté à Internet
 - Le dossier A11y Agent (étape 2)
 - Facultatif : une clé WAVE de WebAIM, si vous voulez les résultats de WAVE (étape 5)
+- Facultatif : Google Chrome et Node.js, si vous voulez les résultats de Lighthouse (étape 6)
+- Facultatif : Java et veraPDF, si vous voulez vérifier des PDF (après l'étape 6)
+
+Tout le reste, y compris le navigateur qu'utilise axe (Playwright avec Chromium), s'installe à l'étape 4.
 
 ## Étape 1 : installer Python
 
@@ -44,14 +48,20 @@ Vous pourrez ainsi récupérer les mises à jour de Dave en un clic.
 1. Ouvrez VS Code. Appuyez sur **Commande + Maj + P**, tapez **Git: Clone**, puis appuyez sur **Retour**.
 2. Choisissez **Clone from GitHub**. Si VS Code vous demande de vous connecter à GitHub, acceptez.
 3. Choisissez **sundiverdb/A11y_Agent**. (Ou collez `https://github.com/sundiverdb/A11y_Agent.git`.)
-4. Quand VS Code demande où l'enregistrer, choisissez votre dossier **Documents**, puis **Open** une fois terminé.
+4. Quand VS Code demande où l'enregistrer, choisissez le dossier où vous rangez vos projets de code, hors iCloud. Si
+   vous n'en avez pas, créez-le d'abord : dans le Finder, choisissez **Aller > Départ**, créez un dossier **developer**,
+   puis dedans un dossier **GitHub**. Sélectionnez-le, puis **Open** une fois le clonage terminé.
 
-Le dossier sera **Documents/A11y_Agent**, comme avec le ZIP. Aux étapes 3 et 4, vous pouvez utiliser le Terminal
-intégré de VS Code (**Terminal > New Terminal**) au lieu de l'application Terminal.
+Si votre Mac propose d'installer les **outils de développement en ligne de commande** (Git en a besoin), choisissez
+**Installer**, attendez la fin, puis réessayez.
+
+Votre dossier est maintenant **~/developer/GitHub/A11y_Agent** (ou l'endroit choisi), et non Documents. Partout où ce
+guide indique `cd ~/Documents/A11y_Agent`, utilisez `cd ~/developer/GitHub/A11y_Agent`. Plus simple encore : utilisez
+le Terminal intégré de VS Code (**Terminal > New Terminal**), qui s'ouvre dans le dossier du projet, et sautez les lignes `cd`.
 
 ## Étape 3 : ouvrir le Terminal
 
-Le Terminal est une application du Mac où l'on tape des commandes. Vous n'en aurez besoin que pour l'étape suivante.
+Le Terminal est une application du Mac où l'on tape des commandes. Vous l'utiliserez à l'étape 4 et dans les étapes facultatives qui suivent.
 
 1. Appuyez sur **Commande + Espace**, tapez **Terminal**, puis appuyez sur **Retour**.
 2. Une fenêtre s'ouvre avec un curseur qui clignote.
@@ -106,6 +116,9 @@ Gardez ce fichier privé. C'est votre clé, et le dossier est réglé pour qu'el
 ## Étape 6 (facultative) : ajouter Lighthouse
 
 Lighthouse est l'outil de vérification gratuit de Google. Il a besoin d'un autre logiciel, Node.js.
+
+Lighthouse fonctionne dans votre propre [Google Chrome](https://www.google.com/chrome/) : installez Chrome d'abord si
+vous ne l'avez pas.
 
 1. Allez sur [nodejs.org](https://nodejs.org/), puis téléchargez et installez la version marquée **LTS**.
 2. Collez ceci dans le Terminal et appuyez sur **Retour** :
@@ -188,6 +201,11 @@ un nouvel outil, Dave vous le dira ; quand **requirements.txt** change, relancez
   entier visite beaucoup de pages.
 - **WAVE est payant à la page.** Pour un site entier, **Une page de chaque type** limite le coût.
   L'agent vous prévient si un audit risque d'utiliser plus de crédits WAVE que vous n'en avez.
+- **Si iCloud synchronise votre dossier Documents** (Réglages Système > votre nom > iCloud > iCloud Drive > **Dossiers
+  Bureau et Documents**), les milliers de petits fichiers ajoutés au dossier A11y_Agent pendant l'installation seront
+  synchronisés eux aussi, et **Optimiser le stockage du Mac** peut retirer les copies locales et empêcher l'agent de
+  fonctionner. Pour l'éviter, gardez le dossier A11y_Agent à un endroit qu'iCloud ne synchronise pas, comme un dossier
+  **developer** dans votre dossier de départ, et utilisez ce chemin dans les lignes `cd`.
 - **Les résultats complets sont enregistrés** dans un dossier `.a11y_agent/runs` de votre dossier personnel.
   La page indique l'emplacement exact après l'audit d'un site entier.
 
@@ -200,5 +218,7 @@ un nouvel outil, Dave vous le dira ; quand **requirements.txt** change, relancez
 | Une erreur axe qui parle de Playwright ou de Chromium | L'étape 4 n'est pas allée au bout. Collez de nouveau ses lignes dans le Terminal. |
 | « WAVE_API_KEY is not configured » | Faites l'étape 5, ou décochez **WAVE API**. |
 | « Lighthouse CLI not found » | Faites l'étape 6, ou décochez **Lighthouse**. |
+| « EACCES: permission denied » à l'étape 6 | Collez plutôt `sudo npm install -g lighthouse`, appuyez sur Retour et tapez le mot de passe de votre Mac (rien ne s'affiche pendant la saisie). |
+| Une erreur Lighthouse à propos de Chrome (« No Chrome installations found ») | Installez [Google Chrome](https://www.google.com/chrome/), puis réessayez. |
 | « veraPDF not found » | Suivez les étapes **vérifier les PDF** après l'étape 6. Si vous avez installé veraPDF ailleurs, ajoutez une ligne comme `VERAPDF_PATH=/Applications/verapdf/verapdf` dans **a11y_agent.env**. |
 | Double-cliquer sur le fichier de lancement ne fait rien | Dans le Terminal, collez `cd ~/Documents/A11y_Agent` et appuyez sur Retour, puis collez `chmod +x "Start A11y Agent.command"` et appuyez sur Retour. Réessayez. |

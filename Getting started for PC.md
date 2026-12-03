@@ -14,6 +14,10 @@ instead. Setup takes about 15 minutes, and you only do it once.
 - A Windows 10 or 11 PC with an internet connection
 - The A11y Agent folder, as a ZIP file (step 2)
 - Optional: a WAVE key from WebAIM, if you want WAVE results (step 5)
+- Optional: Google Chrome and Node.js, if you want Lighthouse results (step 6)
+- Optional: Java and veraPDF, if you want to check PDFs (after step 6)
+
+Everything else, including the browser the agent uses for axe (Playwright with Chromium), is installed in step 4.
 
 On a work laptop, your company may block installing programs. If an installer won't run, ask your IT team.
 
@@ -96,7 +100,8 @@ Keep this file private. It's your key, and the folder is set up so it never gets
 
 ## Step 6 (optional): Add Lighthouse
 
-Lighthouse is Google's free checking tool. It needs one more program, Node.js.
+Lighthouse is Google's free checking tool. It needs Node.js, and it runs in your own copy of
+[Google Chrome](https://www.google.com/chrome/), so install Chrome first if you don't have it.
 
 1. Go to [nodejs.org](https://nodejs.org/), download the version marked **LTS**, and install it with the
    standard options.
@@ -188,6 +193,7 @@ Double-click **Start A11y Agent.bat**. That's it.
 | An axe error about Playwright or Chromium | Step 4 didn't finish. Paste its lines into Command Prompt again. |
 | "WAVE_API_KEY is not configured" | Do step 5, or uncheck **WAVE API**. |
 | "Lighthouse CLI not found" | Do step 6, or uncheck **Lighthouse**. |
+| A Lighthouse error about Chrome ("No Chrome installations found") | Install [Google Chrome](https://www.google.com/chrome/), then try again. |
 | "veraPDF not found" | Do the **check PDFs** steps after step 6. If you installed veraPDF somewhere else, add a line like `VERAPDF_PATH=C:\veraPDF\verapdf.bat` to **a11y_agent.env** (step 5 shows how to open it). |
 | "'npm' is not recognized" in step 6 | Node.js isn't installed, or Command Prompt was opened before installing it. Install Node.js, then open a new Command Prompt. |
 | The installer or the start file is blocked by your company | Ask your IT team. Some work laptops only allow approved programs. |
