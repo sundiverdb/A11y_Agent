@@ -68,8 +68,9 @@ See `vendor/ms-act/VENDORED.md` for the pinned commit, licenses and update steps
 
 ## Use the browser page
 
-1. Double-click `Start A11y Agent.command` in Finder. It starts the local server and opens
-   `a11yagent.html`; close its Terminal window to stop the server. (Or run
+1. Double-click `Start A11y Agent.command` in Finder. The first time, it runs `setup_agent.py`
+   (creates `.venv`, installs `requirements.txt` and Playwright's Chromium, and reinstalls when `requirements.txt`
+   changes). It starts the local server and opens `a11yagent.html`; close its Terminal window to stop the server. (Or run
    `.venv/bin/python audit_server.py` and open the page yourself.)
 2. Pick **English** or **Français** at the top. The choice is remembered, and the page opens in French when the
    browser is set to French.
