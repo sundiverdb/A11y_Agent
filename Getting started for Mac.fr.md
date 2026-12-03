@@ -38,6 +38,17 @@ Il faut Python 3.11 ou plus récent. Le bouton de téléchargement donne toujour
 4. Renommez le nouveau dossier **A11y_Agent** (il s'appelle peut-être `A11y_Agent-main`).
 5. Déplacez le dossier **A11y_Agent** dans votre dossier **Documents**.
 
+**Si vous utilisez VS Code et que Dave vous a donné accès à GitHub,** clonez le projet au lieu de télécharger le ZIP.
+Vous pourrez ainsi récupérer les mises à jour de Dave en un clic.
+
+1. Ouvrez VS Code. Appuyez sur **Commande + Maj + P**, tapez **Git: Clone**, puis appuyez sur **Retour**.
+2. Choisissez **Clone from GitHub**. Si VS Code vous demande de vous connecter à GitHub, acceptez.
+3. Choisissez **sundiverdb/A11y_Agent**. (Ou collez `https://github.com/sundiverdb/A11y_Agent.git`.)
+4. Quand VS Code demande où l'enregistrer, choisissez votre dossier **Documents**, puis **Open** une fois terminé.
+
+Le dossier sera **Documents/A11y_Agent**, comme avec le ZIP. Aux étapes 3 et 4, vous pouvez utiliser le Terminal
+intégré de VS Code (**Terminal > New Terminal**) au lieu de l'application Terminal.
+
 ## Étape 3 : ouvrir le Terminal
 
 Le Terminal est une application du Mac où l'on tape des commandes. Vous n'en aurez besoin que pour l'étape suivante.
@@ -162,6 +173,11 @@ Ce qui a déjà été vérifié est conservé.
 ## Les fois suivantes
 
 Double-cliquez sur **Start A11y Agent.command**. C'est tout.
+
+**Récupérer les mises à jour (si vous avez cloné avec VS Code) :** ouvrez le dossier A11y_Agent dans VS Code, allez
+dans **Source Control** et choisissez **Pull** dans le menu **...** (ou cliquez sur les flèches de synchronisation en bas
+à gauche). Arrêtez ensuite l'agent et relancez-le. Si une mise à jour demande une nouvelle étape d'installation, comme
+un nouvel outil, Dave vous le dira ; quand **requirements.txt** change, relancez les lignes de l'étape 4.
 
 ## Bon à savoir
 
