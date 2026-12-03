@@ -2,7 +2,7 @@
 
 [English](README.md) | **Français**
 
-Vous débutez ? Suivez le guide pas à pas pour [Mac](Getting%20started%20for%20Mac.fr.md) ou [PC Windows](Getting%20started%20for%20PC.md) (en anglais). Vous n'avez pas besoin de Claude pour utiliser l'agent dans votre navigateur.
+Vous débutez ? Suivez le guide pas à pas pour [Mac](Getting%20started%20for%20Mac.fr.md) ou [PC Windows](Getting%20started%20for%20PC.fr.md). Vous n'avez pas besoin de Claude pour utiliser l'agent dans votre navigateur.
 
 A11y Agent audite des pages web avec axe-core, WAVE et Lighthouse, et des PDF avec veraPDF. Il s'utilise depuis une interface dans le navigateur (`a11yagent.html`) ou comme serveur MCP pour Claude et d'autres clients MCP. La page du navigateur existe en français et en anglais (bouton **Français** / **English** en haut de la page). Les résultats bruts des outils et les rapports restent en anglais.
 
@@ -75,7 +75,7 @@ Consultez `vendor/ms-act/VENDORED.md` pour le commit utilisé, les licences et l
    navigateur est réglé en français.
 3. Choisissez **Une page** et saisissez l'adresse d'une page, **Un site entier** et saisissez son plan du site
    (souvent `/sitemap.xml` ; WordPress utilise `/wp-sitemap.xml`, ou `/sitemap_index.xml` avec Yoast SEO),
-   ou **Un PDF** et saisissez l'adresse d'un PDF. Après l'audit d'une page, les PDF liés depuis cette page sont
+   ou **Un PDF** et saisissez l'adresse d'un PDF ou choisissez un fichier PDF sur votre ordinateur. Après l'audit d'une page, les PDF liés depuis cette page sont
    listés avec un bouton **Vérifier ce PDF**.
 4. Pour un site entier, choisissez où WAVE et Lighthouse s'exécutent. **Une page de chaque type** limite la
    consommation de crédits WAVE ; axe vérifie quand même chaque page.

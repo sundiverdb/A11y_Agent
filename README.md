@@ -76,7 +76,7 @@ See `vendor/ms-act/VENDORED.md` for the pinned commit, licenses and update steps
    browser is set to French.
 3. Choose **One page** and enter a page address, **A whole site** and enter its sitemap
    (usually `/sitemap.xml`; WordPress uses `/wp-sitemap.xml`, or `/sitemap_index.xml` with Yoast SEO),
-   or **One PDF** and enter a PDF's address. After a one-page audit, PDFs linked from the page are listed
+   or **One PDF** and enter a PDF's address or choose a PDF file on your computer. After a one-page audit, PDFs linked from the page are listed
    with a **Check this PDF** button.
 4. For a whole site, choose where WAVE and Lighthouse run. **One page of each type** keeps WAVE
    credit use low; axe still checks every page.

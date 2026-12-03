@@ -253,6 +253,29 @@ def check_pdf(source: str, allow_local: bool = False) -> dict[str, Any]:
     return {**base, "file_name": name, **result}
 
 
+def check_pdf_bytes(data: bytes, file_name: str) -> dict[str, Any]:
+    """Check a PDF uploaded from the browser page (its bytes and original file name)."""
+    name = os.path.basename(file_name or "document.pdf")[:200] or "document.pdf"
+    base = {"source": name, "file_name": name, "tool": "veraPDF", "uploaded": True}
+    launcher = find_verapdf()
+    if not launcher:
+        return {**base, "error": INSTALL_HELP, "skipped": True}
+    if len(data) > MAX_PDF_BYTES:
+        return {**base, "error": f"PDF is larger than {MAX_PDF_BYTES // 1_000_000} MB; check it by hand."}
+    if b"%PDF" not in data[:1024]:
+        return {**base, "error": "That file isn't a PDF."}
+    with tempfile.TemporaryDirectory(prefix="a11y-pdf-") as folder:
+        path = os.path.join(folder, "document.pdf")
+        with open(path, "wb") as handle:
+            handle.write(data)
+        result = run_verapdf(path, launcher)
+    if "error" not in result:
+        result["note"] = ("veraPDF checks only what a machine can check (PDF/UA-1). Reading "
+                          "order, alt text quality and table structure still need a manual "
+                          "check with a screen reader. WCAG numbers are approximate.")
+    return {**base, **result}
+
+
 def is_pdf_url(url: str) -> bool:
     """True when a URL's path ends in .pdf."""
     return urllib.parse.urlsplit(url).path.lower().endswith(".pdf")

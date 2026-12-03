@@ -15,6 +15,9 @@ Endpoints:
                                 Starts a background site audit and returns its run ID.
     POST /pdf                   {"url": "https://.../file.pdf"}
                                 Check one PDF with veraPDF (PDF/UA-1).
+    POST /pdf/upload            The PDF's bytes as the body (Content-Type: application/pdf),
+                                and its file name in an X-File-Name header (URL-encoded).
+                                Check a PDF chosen on this computer.
     GET  /batch/<run_id>        Progress of a site audit.
     GET  /batch/<run_id>/report Summary of a site audit; also writes pages.csv and issues.csv.
     POST /batch/<run_id>/stop   Stop a site audit after its current page.
@@ -28,7 +31,7 @@ import json
 import re
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 import wave_credits
 from batch import BatchManager, expand_sitemap, validate_tools, validate_url
@@ -37,6 +40,7 @@ from origins import origin_allowed
 HOST = "127.0.0.1"
 PORT = 5001
 MAX_BODY_BYTES = 1_000_000
+MAX_PDF_UPLOAD_BYTES = 100_000_000
 _RUN_PATH = re.compile(r"^/batch/([^/]+)(/report|/stop)?$")
 
 manager = BatchManager()
@@ -120,6 +124,9 @@ class AuditHandler(BaseHTTPRequestHandler):
         if match and match[2] == "/stop":
             self._run_action(lambda: manager.stop(match[1]))
             return
+        if path == "/pdf/upload":
+            self._upload_pdf()
+            return
         if path not in ("/audit", "/batch", "/pdf"):
             self._respond(404, {"error": "Not found. Use POST /audit, /batch or /pdf"})
             return
@@ -138,6 +145,20 @@ class AuditHandler(BaseHTTPRequestHandler):
             return
         self._run_action(lambda: _audit_one(validate_url(url),
                                             validate_tools(payload.get("tools") or ["axe"])))
+
+    def _upload_pdf(self) -> None:
+        from auditors.pdf_runner import check_pdf_bytes
+
+        length = int(self.headers.get("Content-Length", 0) or 0)
+        if length <= 0:
+            self._respond(400, {"error": "No file was sent."})
+            return
+        if length > MAX_PDF_UPLOAD_BYTES:
+            self._respond(413, {"error": "That PDF is larger than 100 MB; check it by hand."})
+            return
+        data = self.rfile.read(length)
+        name = unquote(self.headers.get("X-File-Name", "") or "document.pdf")
+        self._run_action(lambda: check_pdf_bytes(data, name))
 
     def _origin_ok(self) -> bool:
         if origin_allowed(self.headers.get("Origin")):
@@ -177,7 +198,7 @@ class AuditHandler(BaseHTTPRequestHandler):
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Vary", "Origin")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-File-Name")
 
     def _respond(self, code: int, data: dict | list) -> None:
         body = json.dumps(data).encode()

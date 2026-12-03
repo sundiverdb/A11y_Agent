@@ -4,7 +4,7 @@ Last updated: November 26, 2026. Read this first when picking up work on the age
 
 ## Where things stand
 
-- All work is on `main` (latest: French README, MIT license). 65 tests pass:
+- All work is on `main` (latest: French README, MIT license). 67 tests pass:
   `cd ~/developer/GitHub/A11y_Agent && .venv/bin/python -m pytest tests/unit tests/integration/test_audit_server.py`
 - Two ways in:
   - **MCP server** `a11y-agent` (`mcp_server.py`), loaded by the Claude desktop app.
@@ -19,7 +19,7 @@ Last updated: November 26, 2026. Read this first when picking up work on the age
   find: it creates `.venv`, installs requirements and Playwright Chromium, makes `a11y_agent.env`, and reinstalls
   when `requirements.txt` changes (marker in `.venv/a11y-setup.json`). The guides need no Terminal except Lighthouse.
 - PDFs: `auditors/pdf_runner.py` runs veraPDF (PDF/UA-1, `--format mrr`). Site audits check up to 50 linked PDFs
-  after the pages (`documents.csv`); MCP tool `check_pdf`; `POST /pdf` for the page (web addresses only).
+  after the pages (`documents.csv`); MCP tool `check_pdf`; `POST /pdf` (web address) and `POST /pdf/upload` (raw PDF bytes + `X-File-Name`) for the page.
   Needs Java + veraPDF; skipped with a note if missing. The report parser was written from veraPDF's
   documented format and tested with sample XML: confirm against a real veraPDF run.
 - Microsoft's Accessibility Considerations Toolkit is pinned in `vendor/ms-act/`; see its `VENDORED.md` before updating.

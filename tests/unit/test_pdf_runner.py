@@ -143,3 +143,17 @@ def test_download_rejects_non_pdf(tmp_path, monkeypatch) -> None:
 def test_is_pdf_url() -> None:
     assert pdf_runner.is_pdf_url("https://a.test/files/Guide.PDF?v=3")
     assert not pdf_runner.is_pdf_url("https://a.test/pdf-guide")
+
+
+def test_check_pdf_bytes(monkeypatch) -> None:
+    monkeypatch.setattr(pdf_runner, "find_verapdf", lambda: "verapdf")
+    seen = {}
+
+    def fake_run(path, launcher):
+        seen["data"] = Path(path).read_bytes()
+        return {"compliant": True}
+
+    monkeypatch.setattr(pdf_runner, "run_verapdf", fake_run)
+    out = pdf_runner.check_pdf_bytes(b"%PDF-1.7 hi", "../../Menu.pdf")
+    assert out["compliant"] and out["file_name"] == "Menu.pdf" and seen["data"] == b"%PDF-1.7 hi"
+    assert "isn't a PDF" in pdf_runner.check_pdf_bytes(b"<html>", "x.pdf")["error"]

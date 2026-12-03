@@ -129,3 +129,21 @@ def test_site_audit_can_skip_pdfs(server: str) -> None:
     code, started = call(server, "/batch", {"urls": PAGES, "tools": ["axe"], "delay_seconds": 0,
                                             "check_pdfs": False})
     assert code == 200 and "pdfs_found" not in started
+
+
+def test_pdf_upload(server: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    from auditors import pdf_runner
+
+    monkeypatch.setattr(pdf_runner, "check_pdf_bytes",
+                        lambda data, name: {"source": name, "bytes": len(data), "compliant": True})
+    req = urllib.request.Request(server + "/pdf/upload", data=b"%PDF-1.7 test", method="POST")
+    req.add_header("Content-Type", "application/pdf")
+    req.add_header("X-File-Name", "Price%20List.pdf")
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        body = json.loads(resp.read())
+    assert body == {"source": "Price List.pdf", "bytes": 13, "compliant": True}
+    bad = urllib.request.Request(server + "/pdf/upload", data=b"x", method="POST")
+    bad.add_header("Origin", "https://evil.example")
+    with pytest.raises(urllib.error.HTTPError) as err:
+        urllib.request.urlopen(bad, timeout=10)
+    assert err.value.code == 403

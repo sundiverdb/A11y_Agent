@@ -1,5 +1,7 @@
 # Getting started with A11y Agent on a Windows PC
 
+**English** | [Français](Getting%20started%20for%20PC.fr.md)
+
 A11y Agent checks web pages and PDFs for accessibility problems. You type a web address, choose a few options,
 and it shows you what it found. Everything runs on your own computer.
 
@@ -9,14 +11,22 @@ for technical users. See the main [README](README.md).)
 This guide is for Windows 10 and 11. On a Mac, use [Getting started for Mac](Getting%20started%20for%20Mac.md)
 instead. Setup takes about 10 minutes, and **you don't need to type any commands**.
 
-## What you need
+## Before you start: what to install
 
-- A Windows 10 or 11 PC with an internet connection
-- Python, a free program the agent runs on (step 1)
-- The A11y Agent folder (step 2)
+Here's everything in one list, so you can get it ready first. Only Python is required. The agent installs the rest
+of what it needs (including the browser axe uses) by itself the first time you start it.
 
-The agent installs everything else itself the first time you start it. A few extras are optional; see
-[Optional extras](#optional-extras).
+| What | Needed for | Where to get it |
+|---|---|---|
+| **Python** 3.11 or newer | The agent itself (required) | [python.org/downloads](https://www.python.org/downloads/) (step 1: check **Add python.exe to PATH**) |
+| **WAVE API key** | WAVE results (optional, paid) | [wave.webaim.org/api](https://wave.webaim.org/api/) |
+| **Google Chrome** | Lighthouse results (optional) | [google.com/chrome](https://www.google.com/chrome/) |
+| **Node.js** (LTS version) | Lighthouse results (optional) | [nodejs.org](https://nodejs.org/) |
+| **Java** (Temurin, LTS version) | PDF checks (optional) | [adoptium.net](https://adoptium.net/) |
+| **veraPDF** (Greenfield) | PDF checks (optional) | [verapdf.org/software](https://verapdf.org/software/) |
+
+You also need a Windows 10 or 11 PC with an internet connection, and the A11y Agent folder (step 2). The optional
+items are explained in [Optional extras](#optional-extras); you can add them any time.
 
 On a work laptop, your company may block installing programs. If an installer won't run, ask your IT team.
 
@@ -67,7 +77,8 @@ start file again.
 2. Under **What to audit**, choose:
    - **One page** to check a single web address,
    - **A whole site** to check every page in the site's sitemap. The page explains where to find the sitemap, or
-   - **One PDF** to check a PDF file's address (needs the PDF extra).
+   - **One PDF** to check a PDF, by its web address or with **Choose File** for a PDF on your computer
+     (needs the PDF extra).
 3. Type or paste the address.
 4. Check the tools you want to use. Uncheck **WAVE API** or **Lighthouse** if you haven't set them up.
 5. Select **Audit page**, **Audit site** or **Check PDF**. (The tool checkboxes are hidden for a PDF.)

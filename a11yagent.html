@@ -427,7 +427,10 @@
     .site-table td.num, .site-table th.num { text-align: right; }
     .site-files { font-size: 0.8125rem; color: #4b5563; line-height: 1.6; word-break: break-all; }
     .site-note { font-size: 0.75rem; color: #4b5563; margin-top: 8px; }
-    .pdf-option[hidden], #tools-group[hidden] { display: none; }
+    .pdf-option[hidden], #tools-group[hidden], #pdf-file-group[hidden] { display: none; }
+    #pdf-file-group { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+    #pdf-file { font-size: 0.875rem; }
+    .pdf-name { font-size: 0.875rem; color: #111827; margin-bottom: 6px; }
     .pdf-links { list-style: none; padding: 0; margin: 8px 0 0; }
     .pdf-links li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0;
       border-bottom: 1px solid #e5e7eb; font-size: 0.8125rem; word-break: break-all; }
@@ -621,6 +624,11 @@
           <span id="url-error" class="url-error" role="alert" aria-hidden="true" data-i18n="urlError">
             Please enter a valid URL starting with https:// or http://
           </span>
+          <div id="pdf-file-group" hidden>
+            <label class="url-label" for="pdf-file" data-i18n="pdfFileLabel">Or choose a PDF on this computer</label>
+            <input type="file" id="pdf-file" accept="application/pdf,.pdf" aria-describedby="pdf-file-hint" />
+            <span id="pdf-file-hint" class="url-hint" data-i18n="pdfFileHint">Choosing a file clears the address above, and typing an address clears the file.</span>
+          </div>
         </div>
 
         <fieldset id="tools-group">
@@ -789,6 +797,9 @@
         urlPage: 'Page URL to audit', urlSite: 'Sitemap URL', urlPdf: 'PDF address',
         checkPdfs: 'Also check PDFs the pages link to',
         checkPdfsHint: 'Uses veraPDF after the pages are done. Needs Java and veraPDF installed.',
+        pdfFileLabel: 'Or choose a PDF on this computer',
+        pdfFileHint: 'Choosing a file clears the address above, and typing an address clears the file.',
+        urlOrFile: 'Enter a PDF address starting with https:// or http://, or choose a PDF file.',
         checkPdf: 'Check PDF', checkThisPdf: 'Check this PDF', checkingPdf: u => `Checking the PDF at ${u}`,
         pdfHeading: 'PDF (veraPDF)', pdfsOnPage: n => `${n} PDF${n === 1 ? '' : 's'} linked from this page`,
         pdfPassed: 'Passed veraPDF’s automated PDF/UA-1 checks.',
@@ -858,6 +869,9 @@
         urlPage: 'Adresse de la page à auditer', urlSite: 'Adresse du plan du site (sitemap)', urlPdf: 'Adresse du PDF',
         checkPdfs: 'Vérifier aussi les PDF liés depuis les pages',
         checkPdfsHint: 'Utilise veraPDF une fois les pages terminées. Nécessite Java et veraPDF.',
+        pdfFileLabel: 'Ou choisissez un PDF sur cet ordinateur',
+        pdfFileHint: 'Choisir un fichier efface l’adresse ci-dessus, et saisir une adresse efface le fichier.',
+        urlOrFile: 'Saisissez l’adresse d’un PDF commençant par https:// ou http://, ou choisissez un fichier PDF.',
         checkPdf: 'Vérifier le PDF', checkThisPdf: 'Vérifier ce PDF', checkingPdf: u => `Vérification du PDF${NB}: ${u}`,
         pdfHeading: 'PDF (veraPDF)', pdfsOnPage: n => `${n} PDF lié${n > 1 ? 's' : ''} depuis cette page`,
         pdfPassed: 'Conforme aux vérifications automatiques PDF/UA-1 de veraPDF.',
@@ -1016,6 +1030,8 @@
     const pdfMode = () => document.getElementById('mode-pdf').checked;
     const pdfOption = document.getElementById('pdf-option');
     const toolsGroup = document.getElementById('tools-group');
+    const pdfFileGroup = document.getElementById('pdf-file-group');
+    const pdfFile = document.getElementById('pdf-file');
     const pages = n => t('pages', n);
     const kinds = n => t('kinds', n);
     const idleLabel = () => (pdfMode() ? t('checkPdf') : siteMode() ? t('auditSite') : t('auditPage'));
@@ -1029,6 +1045,7 @@
       samplingGroup.hidden = !site;
       pdfOption.hidden = !site;
       toolsGroup.hidden = pdf;
+      pdfFileGroup.hidden = !pdf;
       if (!siteRunId) runBtn.textContent = idleLabel();
       updateRunButton();
     }
@@ -1133,7 +1150,9 @@
       document.getElementById('results-pdf').hidden = false;
       if (data.error) { el.innerHTML = `<p class="results-error">${escHtml(data.error)}</p>`; return false; }
       const name = data.file_name || fileName(data.source);
-      const head = `<p class="violation-summary"><a href="${escHtml(data.source)}" target="_blank" rel="noopener noreferrer">${escHtml(name)}</a></p>`;
+      const head = data.uploaded
+        ? `<p class="pdf-name"><strong>${escHtml(name)}</strong></p>`
+        : `<p class="violation-summary"><a href="${escHtml(data.source)}" target="_blank" rel="noopener noreferrer">${escHtml(name)}</a></p>`;
       if (data.compliant) {
         el.innerHTML = `${head}<p class="results-pass">&#10003; ${t('pdfPassed')}</p><p class="site-note">${escHtml(t('pdfNote'))}</p>`;
         return true;
@@ -1151,17 +1170,23 @@
       return true;
     }
 
-    async function runPdf(pdfUrl, button) {
+    async function runPdf(pdfUrl, button, file) {
       const el = document.getElementById('results-pdf-content');
       document.getElementById('results-pdf').hidden = false;
       el.innerHTML = `<p class="loading">${t('running')}</p>`;
-      status.textContent = t('checkingPdf', pdfUrl);
+      status.textContent = t('checkingPdf', file ? file.name : pdfUrl);
       if (button) button.disabled = true;
       try {
-        const data = await api('/pdf', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url: pdfUrl }),
-        });
+        const data = file
+          ? await api('/pdf/upload', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/pdf', 'X-File-Name': encodeURIComponent(file.name) },
+              body: file,
+            })
+          : await api('/pdf', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ url: pdfUrl }),
+            });
         status.textContent = renderPdf(data) ? t('pdfDone') : t('pdfFailedStatus');
         exportBtn.hidden = false;
       } catch (err) {
@@ -1249,6 +1274,10 @@
 
     urlInput.addEventListener('input', () => {
       if (urlInput.value) setUrlValid(validateUrl(urlInput.value));
+      if (urlInput.value && pdfFile.value) pdfFile.value = '';
+    });
+    pdfFile.addEventListener('change', () => {
+      if (pdfFile.files[0]) { urlInput.value = ''; setUrlValid(true); }
     });
 
     function renderAxe(data) {
@@ -1333,8 +1362,12 @@
     }
 
     runBtn.addEventListener('click', async () => {
-      const targetUrl = urlInput.value.trim();
-      if (!validateUrl(targetUrl)) { setUrlValid(false); urlInput.focus(); return; }
+      const chosenFile = pdfMode() ? pdfFile.files[0] : null;
+      const targetUrl = chosenFile ? chosenFile.name : urlInput.value.trim();
+      if (!chosenFile && !validateUrl(targetUrl)) {
+        urlError.textContent = pdfMode() ? t('urlOrFile') : t('urlError');
+        setUrlValid(false); urlInput.focus(); return;
+      }
       setUrlValid(true);
 
       const selectedTools = [...toolCheckboxes].filter(cb => cb.checked).map(cb => cb.value);
@@ -1373,7 +1406,7 @@
       if (pdfMode()) {
         runBtn.textContent = t('running');
         runBtn.disabled = true;
-        await runPdf(targetUrl);
+        await runPdf(targetUrl, null, chosenFile);
         runBtn.textContent = idleLabel();
         updateRunButton();
         return;

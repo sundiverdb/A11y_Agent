@@ -8,17 +8,24 @@ options, et il vous montre ce qu'il a trouvé. Tout se passe sur votre propre or
 **Vous n'avez pas besoin de Claude** pour l'utiliser ainsi. (Claude peut aussi lancer l'agent pour vous, mais
 cette installation s'adresse aux utilisateurs techniques. Voir le [README](README.fr.md).)
 
-Ce guide est pour Mac. Sur un PC Windows, suivez [Getting started for PC](Getting%20started%20for%20PC.md)
-(en anglais pour l'instant). L'installation prend environ 10 minutes, et **vous n'avez aucune commande à taper**.
+Ce guide est pour Mac. Sur un PC Windows, suivez [Bien démarrer sur PC](Getting%20started%20for%20PC.fr.md). L'installation prend environ 10 minutes, et **vous n'avez aucune commande à taper**.
 
-## Ce qu'il vous faut
+## Avant de commencer : ce qu'il faut installer
 
-- Un Mac connecté à Internet
-- Python, un logiciel gratuit sur lequel fonctionne l'agent (étape 1)
-- Le dossier A11y Agent (étape 2)
+Voici tout dans une seule liste, pour que vous puissiez le préparer d'avance. Seul Python est obligatoire. L'agent
+installe lui-même le reste de ce dont il a besoin (dont le navigateur qu'utilise axe) au premier lancement.
 
-L'agent installe tout le reste lui-même au premier lancement. Quelques compléments sont facultatifs ; voir
-[Compléments facultatifs](#compléments-facultatifs).
+| Quoi | Sert à | Où le trouver |
+|---|---|---|
+| **Python** 3.11 ou plus récent | L'agent lui-même (obligatoire) | [python.org/downloads](https://www.python.org/downloads/) (étape 1) |
+| **Clé API WAVE** | Résultats WAVE (facultatif, payant) | [wave.webaim.org/api](https://wave.webaim.org/api/) |
+| **Google Chrome** | Résultats Lighthouse (facultatif) | [google.com/chrome](https://www.google.com/chrome/) |
+| **Node.js** (version LTS) | Résultats Lighthouse (facultatif) | [nodejs.org](https://nodejs.org/) |
+| **Java** (Temurin, version LTS) | Vérification des PDF (facultatif) | [adoptium.net](https://adoptium.net/) |
+| **veraPDF** (Greenfield) | Vérification des PDF (facultatif) | [verapdf.org/software](https://verapdf.org/software/) |
+
+Il vous faut aussi un Mac connecté à Internet et le dossier A11y Agent (étape 2). Les éléments facultatifs sont
+expliqués dans [Compléments facultatifs](#compléments-facultatifs) ; vous pouvez les ajouter quand vous voulez.
 
 ## Étape 1 : installer Python
 
@@ -79,7 +86,8 @@ double-cliquez de nouveau sur le fichier de lancement.
 2. Sous **Que voulez-vous auditer ?**, choisissez :
    - **Une page** pour vérifier une seule adresse,
    - **Un site entier** pour vérifier chaque page du plan du site (sitemap). La page explique où le trouver, ou
-   - **Un PDF** pour vérifier l'adresse d'un fichier PDF (nécessite le complément PDF).
+   - **Un PDF** pour vérifier un PDF, par son adresse web ou avec le bouton de choix de fichier pour un PDF
+     de votre ordinateur (nécessite le complément PDF).
 3. Saisissez ou collez l'adresse.
 4. Cochez les outils à utiliser. Décochez **WAVE API** ou **Lighthouse** si vous ne les avez pas installés.
 5. Choisissez **Auditer la page**, **Auditer le site** ou **Vérifier le PDF**. (Les cases des outils sont masquées pour un PDF.)
