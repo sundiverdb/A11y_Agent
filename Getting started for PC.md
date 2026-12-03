@@ -108,6 +108,23 @@ Lighthouse is Google's free checking tool. It needs one more program, Node.js.
 
 If you skip this, just uncheck **Lighthouse** when you run an audit.
 
+## Also optional: check PDFs
+
+The agent can check PDFs for accessibility with **veraPDF**, a free tool. It needs Java.
+
+1. Go to [adoptium.net](https://adoptium.net/) and download and install the latest **LTS** version
+   (it may be called Temurin). In the installer, turn on **Set JAVA_HOME variable** and
+   **Add to PATH** if you see them.
+2. Go to [verapdf.org/software](https://verapdf.org/software/) and download the installer for the latest
+   version. Right-click the ZIP file it downloads, choose **Extract All**, then open the extracted folder.
+3. Double-click **verapdf-install.bat**. If Windows shows "Windows protected your PC," select **More info**,
+   then **Run anyway**.
+4. When the installer asks which parts to install, keep **veraPDF Greenfield**. Keep the suggested install folder
+   (**verapdf** in your user folder) so the agent finds it on its own.
+
+If you skip this, the agent still works; it just tells you PDFs weren't checked. On Windows, the free
+[PAC](https://pac.pdf-accessibility.org/) app is also worth having for checking PDFs by hand.
+
 ## Step 7: Start the agent
 
 1. In the **A11y_Agent** folder, double-click **Start A11y Agent.bat**.
@@ -165,5 +182,6 @@ Double-click **Start A11y Agent.bat**. That's it.
 | An axe error about Playwright or Chromium | Step 4 didn't finish. Paste its lines into Command Prompt again. |
 | "WAVE_API_KEY is not configured" | Do step 5, or uncheck **WAVE API**. |
 | "Lighthouse CLI not found" | Do step 6, or uncheck **Lighthouse**. |
+| "veraPDF not found" | Do the **check PDFs** steps after step 6. If you installed veraPDF somewhere else, add a line like `VERAPDF_PATH=C:\veraPDF\verapdf.bat` to **a11y_agent.env** (step 5 shows how to open it). |
 | "'npm' is not recognized" in step 6 | Node.js isn't installed, or Command Prompt was opened before installing it. Install Node.js, then open a new Command Prompt. |
 | The installer or the start file is blocked by your company | Ask your IT team. Some work laptops only allow approved programs. |

@@ -4,17 +4,21 @@ Last updated: November 26, 2026. Read this first when picking up work on the age
 
 ## Where things stand
 
-- All work is on `main` (latest: French README, MIT license). 42 tests pass:
+- All work is on `main` (latest: French README, MIT license). 58 tests pass:
   `cd ~/developer/GitHub/A11y_Agent && .venv/bin/python -m pytest tests/unit tests/integration/test_audit_server.py`
 - Two ways in:
   - **MCP server** `a11y-agent` (`mcp_server.py`), loaded by the Claude desktop app.
   - **Browser page** `a11yagent.html` with `audit_server.py`; double-click `Start A11y Agent.command` (Mac)
     or `Start A11y Agent.bat` (Windows). Beginner guides: `Getting started for Mac.md` (also in French) and
     `Getting started for PC.md`.
-    One page, or a whole site from its sitemap. English and French (switch at the top; strings live in the
+    One page, a whole site from its sitemap, or one PDF. English and French (switch at the top; strings live in the
     `STR` table in the page's script, so any new text needs both languages).
 - Batch runs and results: `~/.a11y_agent/runs/`. WAVE balance: `~/.a11y_agent/wave_credits.json`
   (`check_wave_credits`). WAVE runs on one page per page type unless asked otherwise.
+- PDFs: `auditors/pdf_runner.py` runs veraPDF (PDF/UA-1, `--format mrr`). Site audits check up to 50 linked PDFs
+  after the pages (`documents.csv`); MCP tool `check_pdf`; `POST /pdf` for the page (web addresses only).
+  Needs Java + veraPDF; skipped with a note if missing. The report parser was written from veraPDF's
+  documented format and tested with sample XML: confirm against a real veraPDF run.
 - Microsoft's Accessibility Considerations Toolkit is pinned in `vendor/ms-act/`; see its `VENDORED.md` before updating.
 
 ## Next up

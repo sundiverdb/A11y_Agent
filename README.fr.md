@@ -4,7 +4,7 @@
 
 Vous débutez ? Suivez le guide pas à pas pour [Mac](Getting%20started%20for%20Mac.fr.md) ou [PC Windows](Getting%20started%20for%20PC.md) (en anglais). Vous n'avez pas besoin de Claude pour utiliser l'agent dans votre navigateur.
 
-A11y Agent audite des pages web avec axe-core, WAVE et Lighthouse. Il s'utilise depuis une interface dans le navigateur (`a11yagent.html`) ou comme serveur MCP pour Claude et d'autres clients MCP. La page du navigateur existe en français et en anglais (bouton **Français** / **English** en haut de la page). Les résultats bruts des outils et les rapports restent en anglais.
+A11y Agent audite des pages web avec axe-core, WAVE et Lighthouse, et des PDF avec veraPDF. Il s'utilise depuis une interface dans le navigateur (`a11yagent.html`) ou comme serveur MCP pour Claude et d'autres clients MCP. La page du navigateur existe en français et en anglais (bouton **Français** / **English** en haut de la page). Les résultats bruts des outils et les rapports restent en anglais.
 
 Les outils automatiques ne détectent qu'une partie des problèmes WCAG. Un résultat sans erreur ne prouve pas la conformité, et ces outils ne testent pas les menus, les boîtes de dialogue ni les tunnels de commande.
 
@@ -20,6 +20,10 @@ cp .env.example a11y_agent.env   # puis ajoutez votre clé WAVE
 ```
 
 Lighthouse est facultatif : `npm install -g lighthouse`.
+
+La vérification des PDF est facultative : installez Java et [veraPDF](https://verapdf.org/software/) (Greenfield). L'agent cherche
+`VERAPDF_PATH` (variable d'environnement ou `a11y_agent.env`), puis `verapdf` dans le PATH, puis `~/verapdf/verapdf`
+(`verapdf.bat` sous Windows). Sans veraPDF, les PDF ne sont pas vérifiés et un message l'indique.
 
 Ajoutez ce bloc aux réglages de votre client MCP. Dans l'application de bureau Claude, ce fichier s'appelle `claude_desktop_config.json`. Utilisez des chemins absolus, puis redémarrez l'application.
 
@@ -38,10 +42,11 @@ Ajoutez ce bloc aux réglages de votre client MCP. Dans l'application de bureau 
 
 | Outil | Ce qu'il fait |
 |---|---|
-| `audit_url` | Audite une page |
-| `start_batch_audit` | Lance un audit en arrière-plan à partir d'une liste d'URL ou d'un `sitemap_url` |
+| `audit_url` | Audite une page ; axe liste aussi les PDF liés depuis la page |
+| `check_pdf` | Vérifie un PDF (adresse web ou fichier local) selon PDF/UA-1 avec veraPDF |
+| `start_batch_audit` | Lance un audit en arrière-plan à partir d'une liste d'URL ou d'un `sitemap_url` ; avec `check_pdfs` (activé par défaut), vérifie aussi les PDF liés depuis les pages |
 | `get_batch_status` | Affiche l'avancement |
-| `get_batch_report` | Résume les résultats et écrit `pages.csv` et `issues.csv` |
+| `get_batch_report` | Résume les résultats et écrit `pages.csv`, `issues.csv` et, si des PDF ont été vérifiés, `documents.csv` |
 | `stop_batch_audit` | S'arrête après la page en cours |
 | `resume_batch_audit` | Reprend un audit en sautant les pages déjà enregistrées |
 | `list_batch_audits` | Liste les audits enregistrés |
@@ -67,8 +72,10 @@ Consultez `vendor/ms-act/VENDORED.md` pour le commit utilisé, les licences et l
    `.venv/bin/python audit_server.py` et ouvrir la page vous-même.)
 2. Choisissez **Français** en haut de la page. Ce choix est mémorisé, et la page s'ouvre en français si votre
    navigateur est réglé en français.
-3. Choisissez **Une page** et saisissez l'adresse d'une page, ou **Un site entier** et saisissez son plan du site
-   (souvent `/sitemap.xml` ; WordPress utilise `/wp-sitemap.xml`, ou `/sitemap_index.xml` avec Yoast SEO).
+3. Choisissez **Une page** et saisissez l'adresse d'une page, **Un site entier** et saisissez son plan du site
+   (souvent `/sitemap.xml` ; WordPress utilise `/wp-sitemap.xml`, ou `/sitemap_index.xml` avec Yoast SEO),
+   ou **Un PDF** et saisissez l'adresse d'un PDF. Après l'audit d'une page, les PDF liés depuis cette page sont
+   listés avec un bouton **Vérifier ce PDF**.
 4. Pour un site entier, choisissez où WAVE et Lighthouse s'exécutent. **Une page de chaque type** limite la
    consommation de crédits WAVE ; axe vérifie quand même chaque page.
 
@@ -81,6 +88,10 @@ l'audit après la page en cours.
 - **Rythme :** une page à la fois, avec un délai de 2 secondes par défaut.
 - **Crédits WAVE :** WAVE et Lighthouse s'exécutent sur la première page de chaque gabarit. Réglez `sampled_tools_per_template` sur 0 pour les lancer sur chaque page. Le résultat du lancement indique le nombre de requêtes prévu.
 - **Blocages :** une page qui renvoie 403, 429 ou 503 est retentée une fois après 60 secondes. Cinq pages bloquées d'affilée mettent l'audit en pause.
+- **PDF :** une fois les pages terminées, jusqu'à 50 PDF liés depuis ces pages (ou listés dans le plan du site) sont
+  vérifiés avec veraPDF, un à la fois. `documents.csv` contient une ligne par PDF. veraPDF ne couvre que la partie
+  de PDF/UA vérifiable par une machine ; les numéros WCAG sont approximatifs, et l'ordre de lecture, la qualité
+  des textes de remplacement et les tableaux demandent un contrôle manuel.
 - **Regroupement :** `issues.csv` liste chaque règle une seule fois, avec le nombre de pages touchées et les gabarits concernés. Les noms de gabarits sont déduits des chemins d'URL.
 
 ## Tests

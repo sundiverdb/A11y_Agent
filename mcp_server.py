@@ -24,9 +24,10 @@ from batch import (  # noqa: E402
 server = MCPServer(
     "a11y-agent",
     instructions=(
-        "Automated accessibility audits with axe-core, WAVE and Lighthouse. Use audit_url for "
-        "one page. For many pages use start_batch_audit, then poll get_batch_status and read "
-        "get_batch_report. WAVE uses paid credits, so keep its per-template sampling unless "
+        "Automated accessibility audits with axe-core, WAVE and Lighthouse, and PDF checks with "
+        "veraPDF (PDF/UA-1). Use audit_url for one page and check_pdf for one PDF. For many "
+        "pages use start_batch_audit (it also checks the PDFs the pages link to), then poll "
+        "get_batch_status and read get_batch_report. WAVE uses paid credits, so keep its per-template sampling unless "
         "the user asks otherwise; check_wave_credits shows the balance. Automated results "
         "cover only part of WCAG: never present a "
         "clean result as conformance. For the checks automation misses, use list_access_topics "
@@ -58,21 +59,39 @@ async def start_batch_audit(
     tools: list[str] | None = None,
     delay_seconds: float = 2.0,
     sampled_tools_per_template: int = 1,
+    check_pdfs: bool = True,
 ) -> dict[str, Any]:
     """Start a background audit of a URL list or a sitemap, and return its run ID.
 
     Axe runs on every page. WAVE and Lighthouse run on the first
     sampled_tools_per_template pages of each template; use 0 to run them on all pages.
     The result's planned_requests shows how many requests each tool will make.
+    With check_pdfs, PDFs linked from the pages (found by axe) and PDFs in the list are
+    checked with veraPDF after the pages; the report then has a "documents" section.
     """
     page_urls = list(urls or [])
     if sitemap_url:
         page_urls += await asyncio.to_thread(expand_sitemap, sitemap_url)
-    result = manager.create(page_urls, tools or ["axe"], delay_seconds, sampled_tools_per_template)
+    result = manager.create(page_urls, tools or ["axe"], delay_seconds,
+                            sampled_tools_per_template, check_pdfs)
     warning = wave_credits.budget_warning(result.get("planned_requests", {}).get("wave", 0))
     if warning:
         result["wave_credit_warning"] = warning
     return result
+
+
+@server.tool()
+async def check_pdf(source: str) -> dict[str, Any]:
+    """Check one PDF for accessibility with veraPDF (PDF/UA-1, the machine-checkable part).
+
+    source is a PDF's web address, or the path of a PDF on this computer. Results list the
+    failed PDF/UA rules with approximate WCAG criteria. Report them as automated findings
+    to confirm: reading order, alt text quality and table structure need a manual check
+    with a screen reader (NVDA, JAWS or VoiceOver), or with PAC on Windows.
+    """
+    from auditors.pdf_runner import check_pdf as run_check
+
+    return await asyncio.to_thread(run_check, source.strip(), True)
 
 
 @server.tool()

@@ -427,6 +427,14 @@
     .site-table td.num, .site-table th.num { text-align: right; }
     .site-files { font-size: 0.8125rem; color: #4b5563; line-height: 1.6; word-break: break-all; }
     .site-note { font-size: 0.75rem; color: #4b5563; margin-top: 8px; }
+    .pdf-option[hidden], #tools-group[hidden] { display: none; }
+    .pdf-links { list-style: none; padding: 0; margin: 8px 0 0; }
+    .pdf-links li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0;
+      border-bottom: 1px solid #e5e7eb; font-size: 0.8125rem; word-break: break-all; }
+    .pdf-links li span { flex: 1 1 240px; }
+    .btn-small { font-size: 0.8125rem; padding: 4px 10px; }
+    .site-table code { white-space: nowrap; }
+    .results-error { white-space: pre-line; }
 
     .sr-only {
       position: absolute;
@@ -565,8 +573,8 @@
       <!-- Body -->
       <div class="dialog-body">
         <p class="dialog-description" id="dialog-desc" data-i18n-html="desc">
-          Choose one page or a whole site, enter the address, pick the tools, then select
-          <strong>Audit page</strong> or <strong>Audit site</strong>. The audit server
+          Choose one page, a whole site or a PDF, enter the address, pick the tools, then select
+          <strong>Audit page</strong>, <strong>Audit site</strong> or <strong>Check PDF</strong>. The audit server
           (<code>audit_server.py</code>) must be running on port&nbsp;5001.
         </p>
 
@@ -584,6 +592,13 @@
             <label for="mode-site">
               <span data-i18n="modeSite">A whole site</span>
               <span class="label-hint" data-i18n="modeSiteHint">Reads the site&rsquo;s sitemap and checks every page it lists.</span>
+            </label>
+          </div>
+          <div class="check-item">
+            <input type="radio" id="mode-pdf" name="mode" value="pdf" />
+            <label for="mode-pdf">
+              <span data-i18n="modePdf">One PDF</span>
+              <span class="label-hint" data-i18n="modePdfHint">Checks a PDF against PDF/UA with veraPDF.</span>
             </label>
           </div>
         </fieldset>
@@ -608,7 +623,7 @@
           </span>
         </div>
 
-        <fieldset>
+        <fieldset id="tools-group">
           <legend data-i18n="toolsLegend">Audit Tools</legend>
 
           <div class="check-item">
@@ -653,6 +668,14 @@
             </label>
           </div>
         </fieldset>
+
+        <div class="check-item pdf-option" id="pdf-option" hidden>
+          <input type="checkbox" id="check-pdfs" checked />
+          <label for="check-pdfs">
+            <span data-i18n="checkPdfs">Also check PDFs the pages link to</span>
+            <span class="label-hint" data-i18n="checkPdfsHint">Uses veraPDF after the pages are done. Needs Java and veraPDF installed.</span>
+          </label>
+        </div>
 
         <details class="report-settings" id="report-settings">
           <summary><span data-i18n="settingsSummary">Report Settings</span> <span style="font-weight:400;text-transform:none;letter-spacing:0" data-i18n="settingsOptional">(optional — for PDF cover info)</span></summary>
@@ -737,6 +760,11 @@
           <h3 class="tool-result-heading">WAVE</h3>
           <div id="results-wave-content"></div>
         </div>
+
+        <div id="results-pdf" class="tool-result" hidden>
+          <h3 class="tool-result-heading" data-i18n="pdfHeading">PDF (veraPDF)</h3>
+          <div id="results-pdf-content"></div>
+        </div>
       </section>
 
     </div>
@@ -754,10 +782,25 @@
       en: {
         docTitle: 'Usable Patterns — Accessibility Audit',
         logoLabel: 'Usable Patterns Accessibility Audit',
-        desc: 'Choose one page or a whole site, enter the address, pick the tools, then select <strong>Audit page</strong> or <strong>Audit site</strong>. The audit server (<code>audit_server.py</code>) must be running on port&nbsp;5001.',
+        desc: 'Choose one page, a whole site or a PDF, enter the address, pick the tools, then select <strong>Audit page</strong>, <strong>Audit site</strong> or <strong>Check PDF</strong>. The audit server (<code>audit_server.py</code>) must be running on port&nbsp;5001.',
         modeLegend: 'What to audit', modePage: 'One page', modePageHint: 'Checks the single address you enter.',
         modeSite: 'A whole site', modeSiteHint: 'Reads the site’s sitemap and checks every page it lists.',
-        urlPage: 'Page URL to audit', urlSite: 'Sitemap URL',
+        modePdf: 'One PDF', modePdfHint: 'Checks a PDF against PDF/UA with veraPDF.',
+        urlPage: 'Page URL to audit', urlSite: 'Sitemap URL', urlPdf: 'PDF address',
+        checkPdfs: 'Also check PDFs the pages link to',
+        checkPdfsHint: 'Uses veraPDF after the pages are done. Needs Java and veraPDF installed.',
+        checkPdf: 'Check PDF', checkThisPdf: 'Check this PDF', checkingPdf: u => `Checking the PDF at ${u}`,
+        pdfHeading: 'PDF (veraPDF)', pdfsOnPage: n => `${n} PDF${n === 1 ? '' : 's'} linked from this page`,
+        pdfPassed: 'Passed veraPDF’s automated PDF/UA-1 checks.',
+        pdfFailed: (r, c) => `Failed ${r} PDF/UA-1 rule${r === 1 ? '' : 's'} (${c} check${c === 1 ? '' : 's'}).`,
+        pdfRules: 'Failed rules', thRule: 'Rule', thProblem: 'Problem', thChecks: 'Checks',
+        pdfNote: 'veraPDF checks only what a machine can check. Reading order, alt text quality and table structure still need a manual check with a screen reader. WCAG numbers are approximate.',
+        pdfDone: 'PDF check complete. Results are below.', pdfFailedStatus: 'PDF check failed. See the message below.',
+        checkingPdfs: (d, n) => `Pages done. Checking PDFs: ${d} of ${n}.`,
+        docs: 'PDF documents', docsSummary: (c, f, n) => `Checked ${c} PDF${c === 1 ? '' : 's'}: ${f} failed automated checks` + (n ? `, ${n} could not be checked.` : '.'),
+        thDocument: 'Document', thResult: 'Result', thFoundOn: 'Linked from', thRules: 'Failed rules', thDocs: 'PDFs',
+        docResult: { 'passed automated checks': 'Passed automated checks', failed: 'Failed', 'not checked': 'Not checked' },
+        docsCommon: 'Most common PDF problems', sitemapWord: 'sitemap',
         urlHint: 'Usually the site address plus <code>/sitemap.xml</code>. WordPress sites use <code>/wp-sitemap.xml</code>, or <code>/sitemap_index.xml</code> with Yoast SEO.',
         urlError: 'Please enter a valid URL starting with https:// or http://',
         toolsLegend: 'Audit Tools',
@@ -808,10 +851,25 @@
       fr: {
         docTitle: 'Usable Patterns — Audit d’accessibilité',
         logoLabel: 'Audit d’accessibilité Usable Patterns',
-        desc: 'Choisissez une page ou un site entier, saisissez l’adresse, sélectionnez les outils, puis choisissez <strong>Auditer la page</strong> ou <strong>Auditer le site</strong>. Le serveur d’audit (<code>audit_server.py</code>) doit être lancé sur le port&nbsp;5001.',
+        desc: 'Choisissez une page, un site entier ou un PDF, saisissez l’adresse, sélectionnez les outils, puis choisissez <strong>Auditer la page</strong>, <strong>Auditer le site</strong> ou <strong>Vérifier le PDF</strong>. Le serveur d’audit (<code>audit_server.py</code>) doit être lancé sur le port&nbsp;5001.',
         modeLegend: `Que voulez-vous auditer${NB}?`, modePage: 'Une page', modePageHint: 'Vérifie l’adresse que vous saisissez.',
         modeSite: 'Un site entier', modeSiteHint: 'Lit le plan du site (sitemap) et vérifie chaque page qu’il contient.',
-        urlPage: 'Adresse de la page à auditer', urlSite: 'Adresse du plan du site (sitemap)',
+        modePdf: 'Un PDF', modePdfHint: 'Vérifie un PDF selon PDF/UA avec veraPDF.',
+        urlPage: 'Adresse de la page à auditer', urlSite: 'Adresse du plan du site (sitemap)', urlPdf: 'Adresse du PDF',
+        checkPdfs: 'Vérifier aussi les PDF liés depuis les pages',
+        checkPdfsHint: 'Utilise veraPDF une fois les pages terminées. Nécessite Java et veraPDF.',
+        checkPdf: 'Vérifier le PDF', checkThisPdf: 'Vérifier ce PDF', checkingPdf: u => `Vérification du PDF${NB}: ${u}`,
+        pdfHeading: 'PDF (veraPDF)', pdfsOnPage: n => `${n} PDF lié${n > 1 ? 's' : ''} depuis cette page`,
+        pdfPassed: 'Conforme aux vérifications automatiques PDF/UA-1 de veraPDF.',
+        pdfFailed: (r, c) => `${r} règle${r > 1 ? 's' : ''} PDF/UA-1 non respectée${r > 1 ? 's' : ''} (${c} vérification${c > 1 ? 's' : ''}).`,
+        pdfRules: 'Règles non respectées', thRule: 'Règle', thProblem: 'Problème', thChecks: 'Vérifications',
+        pdfNote: 'veraPDF ne vérifie que ce qu’une machine peut vérifier. L’ordre de lecture, la qualité des textes de remplacement et la structure des tableaux demandent un contrôle manuel avec un lecteur d’écran. Les numéros WCAG sont approximatifs.',
+        pdfDone: 'Vérification du PDF terminée. Les résultats sont ci-dessous.', pdfFailedStatus: 'La vérification du PDF a échoué. Voir le message ci-dessous.',
+        checkingPdfs: (d, n) => `Pages terminées. Vérification des PDF${NB}: ${d} sur ${n}.`,
+        docs: 'Documents PDF', docsSummary: (c, f, n) => `${c} PDF vérifié${c > 1 ? 's' : ''}${NB}: ${f} en échec aux vérifications automatiques` + (n ? `, ${n} non vérifiable${n > 1 ? 's' : ''}.` : '.'),
+        thDocument: 'Document', thResult: 'Résultat', thFoundOn: 'Lien depuis', thRules: 'Règles en échec', thDocs: 'PDF',
+        docResult: { 'passed automated checks': 'Conforme aux vérifications automatiques', failed: 'En échec', 'not checked': 'Non vérifié' },
+        docsCommon: 'Problèmes PDF les plus fréquents', sitemapWord: 'plan du site',
         urlHint: 'En général, l’adresse du site suivie de <code>/sitemap.xml</code>. Les sites WordPress utilisent <code>/wp-sitemap.xml</code>, ou <code>/sitemap_index.xml</code> avec Yoast SEO.',
         urlError: 'Saisissez une adresse valide qui commence par https:// ou http://',
         toolsLegend: 'Outils d’audit',
@@ -938,7 +996,8 @@
     }
 
     function updateRunButton() {
-      runBtn.disabled = Boolean(siteRunId) || ![...toolCheckboxes].some(cb => cb.checked);
+      runBtn.disabled = Boolean(siteRunId) ||
+        (!document.getElementById('mode-pdf').checked && ![...toolCheckboxes].some(cb => cb.checked));
     }
 
     // ── Whole-site mode ─────────────────────────────
@@ -954,17 +1013,24 @@
     let siteRunId = null, pollTimer = null, lastAnnounced = -1;
 
     const siteMode = () => document.getElementById('mode-site').checked;
+    const pdfMode = () => document.getElementById('mode-pdf').checked;
+    const pdfOption = document.getElementById('pdf-option');
+    const toolsGroup = document.getElementById('tools-group');
     const pages = n => t('pages', n);
     const kinds = n => t('kinds', n);
-    const idleLabel = () => (siteMode() ? t('auditSite') : t('auditPage'));
+    const idleLabel = () => (pdfMode() ? t('checkPdf') : siteMode() ? t('auditSite') : t('auditPage'));
 
     function applyMode() {
-      const site = siteMode();
-      urlLabel.textContent = site ? t('urlSite') : t('urlPage');
-      urlInput.placeholder = site ? 'https://www.example.com/sitemap.xml' : 'https://www.example.com/';
+      const site = siteMode(), pdf = pdfMode();
+      urlLabel.textContent = pdf ? t('urlPdf') : site ? t('urlSite') : t('urlPage');
+      urlInput.placeholder = pdf ? 'https://www.example.com/files/guide.pdf'
+        : site ? 'https://www.example.com/sitemap.xml' : 'https://www.example.com/';
       urlHint.hidden = !site;
       samplingGroup.hidden = !site;
+      pdfOption.hidden = !site;
+      toolsGroup.hidden = pdf;
       if (!siteRunId) runBtn.textContent = idleLabel();
+      updateRunButton();
     }
     modeRadios.forEach(r => r.addEventListener('change', applyMode));
 
@@ -989,6 +1055,12 @@
       siteBar.max = Math.max(total, 1);
       siteBar.value = done;
       siteText.textContent = t('checked', done, total);
+      if (st.check_pdfs && st.pdfs_found && done >= total) {
+        siteBar.max = st.pdfs_found;
+        siteBar.value = st.pdfs_done || 0;
+        siteText.textContent = t('checkingPdfs', st.pdfs_done || 0, st.pdfs_found);
+        return;
+      }
       const quarter = total ? Math.floor((done / total) * 4) : 0;
       if (quarter > lastAnnounced && quarter < 4) {
         lastAnnounced = quarter;
@@ -1018,12 +1090,100 @@
           <thead><tr><th scope="col">${t('thPageType')}</th><th scope="col" class="num">${t('thPages')}</th>
           <th scope="col" class="num">${t('thAxe')}</th><th scope="col" class="num">${t('thFailed')}</th></tr></thead>
           <tbody>${types}</tbody></table>` : ''}
+        ${renderDocuments(rep.documents)}
         <p class="site-files"><strong>${t('filesLabel')}</strong><br>
           ${Object.values(files).map(f => `<code>${escHtml(f)}</code>`).join('<br>')}</p>
         <p class="site-note">${escHtml(t('note'))}</p>`;
       status.textContent = `${stateWord} ${t('found', kinds(rep.unique_issues), pages(rep.pages_done))} ${t('resultsBelow')}`;
       exportBtn.hidden = false;
     }
+
+    function fileName(url) {
+      try { return decodeURIComponent(new URL(url).pathname.split('/').pop()) || url; } catch { return url; }
+    }
+
+    function renderDocuments(docs) {
+      if (!docs) return '';
+      if (docs.skipped_reason && !docs.checked) {
+        return `<h4 class="failures-heading">${t('docs')}</h4><p class="results-error">${escHtml(docs.skipped_reason)}</p>`;
+      }
+      const rows = (docs.documents || []).map(d => `
+        <tr><td><a href="${escHtml(d.pdf_url)}" target="_blank" rel="noopener noreferrer">${escHtml(d.file_name || fileName(d.pdf_url))}</a></td>
+        <td>${escHtml((t('docResult') || {})[d.result] || d.result)}${d.error ? `<br>${escHtml(d.error)}` : ''}</td>
+        <td class="num">${escHtml(String(d.failed_rules))}</td><td>${escHtml(d.wcag)}</td>
+        <td>${d.found_on === 'sitemap' ? t('sitemapWord') : `<a href="${escHtml(d.found_on)}" target="_blank" rel="noopener noreferrer">${escHtml(d.found_on)}</a>`}</td></tr>`).join('');
+      const common = (docs.top_rules || []).map(r => `
+        <tr><td><code>${escHtml(r.rule)}</code></td><td>${escHtml(r.description)}</td><td>${escHtml(r.wcag)}</td>
+        <td class="num">${fmt(r.documents)}</td><td class="num">${fmt(r.failed_checks)}</td></tr>`).join('');
+      return `
+        <p class="site-summary">${t('docsSummary', docs.checked, docs.failed, docs.not_checked)}</p>
+        <table class="site-table"><caption>${t('docs')}</caption>
+          <thead><tr><th scope="col">${t('thDocument')}</th><th scope="col">${t('thResult')}</th>
+          <th scope="col" class="num">${t('thRules')}</th><th scope="col">${t('thWcag')}</th><th scope="col">${t('thFoundOn')}</th></tr></thead>
+          <tbody>${rows}</tbody></table>
+        ${common ? `<table class="site-table"><caption>${t('docsCommon')}</caption>
+          <thead><tr><th scope="col">${t('thRule')}</th><th scope="col">${t('thProblem')}</th><th scope="col">${t('thWcag')}</th>
+          <th scope="col" class="num">${t('thDocs')}</th><th scope="col" class="num">${t('thChecks')}</th></tr></thead>
+          <tbody>${common}</tbody></table>` : ''}
+        <p class="site-note">${escHtml(t('pdfNote'))}</p>`;
+    }
+
+    function renderPdf(data) {
+      const el = document.getElementById('results-pdf-content');
+      document.getElementById('results-pdf').hidden = false;
+      if (data.error) { el.innerHTML = `<p class="results-error">${escHtml(data.error)}</p>`; return false; }
+      const name = data.file_name || fileName(data.source);
+      const head = `<p class="violation-summary"><a href="${escHtml(data.source)}" target="_blank" rel="noopener noreferrer">${escHtml(name)}</a></p>`;
+      if (data.compliant) {
+        el.innerHTML = `${head}<p class="results-pass">&#10003; ${t('pdfPassed')}</p><p class="site-note">${escHtml(t('pdfNote'))}</p>`;
+        return true;
+      }
+      const rows = (data.failed_rules || []).map(r => `
+        <tr><td><code>${escHtml(r.rule)}</code></td><td>${escHtml(r.description)}
+        ${(r.examples || []).length ? `<br><small>${r.examples.map(escHtml).join('<br>')}</small>` : ''}</td>
+        <td>${escHtml(r.wcag || '')}</td><td class="num">${fmt(r.failed_checks)}</td></tr>`).join('');
+      el.innerHTML = `${head}<p class="violation-summary">${t('pdfFailed', data.failed_rule_count, data.failed_checks)}</p>
+        <table class="site-table"><caption>${t('pdfRules')}</caption>
+          <thead><tr><th scope="col">${t('thRule')}</th><th scope="col">${t('thProblem')}</th>
+          <th scope="col">${t('thWcag')}</th><th scope="col" class="num">${t('thChecks')}</th></tr></thead>
+          <tbody>${rows}</tbody></table>
+        <p class="site-note">${escHtml(t('pdfNote'))}</p>`;
+      return true;
+    }
+
+    async function runPdf(pdfUrl, button) {
+      const el = document.getElementById('results-pdf-content');
+      document.getElementById('results-pdf').hidden = false;
+      el.innerHTML = `<p class="loading">${t('running')}</p>`;
+      status.textContent = t('checkingPdf', pdfUrl);
+      if (button) button.disabled = true;
+      try {
+        const data = await api('/pdf', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: pdfUrl }),
+        });
+        status.textContent = renderPdf(data) ? t('pdfDone') : t('pdfFailedStatus');
+        exportBtn.hidden = false;
+      } catch (err) {
+        const reason = err instanceof TypeError ? t('noServer', SERVER) : err.message;
+        el.innerHTML = `<p class="results-error">${escHtml(reason)}</p>`;
+        status.textContent = t('pdfFailedStatus');
+      } finally {
+        if (button) button.disabled = false;
+      }
+    }
+
+    function renderPdfLinks(links) {
+      if (!links || !links.length) return '';
+      return `<p class="failures-heading">${t('pdfsOnPage', links.length)}</p><ul class="pdf-links">
+        ${links.map(u => `<li><span>${escHtml(fileName(u))}</span>
+          <button type="button" class="btn btn-secondary btn-small" data-pdf="${escHtml(u)}">${t('checkThisPdf')}</button></li>`).join('')}</ul>`;
+    }
+
+    document.getElementById('results-axe-content').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-pdf]');
+      if (btn) runPdf(btn.dataset.pdf, btn);
+    });
 
     async function pollSite() {
       if (!siteRunId) return;
@@ -1043,7 +1203,7 @@
     }
 
     async function runSite(sitemapUrl, tools) {
-      ['axe', 'lighthouse', 'wave'].forEach(t => { document.getElementById(`results-${t}`).hidden = true; });
+      ['axe', 'lighthouse', 'wave', 'pdf'].forEach(t => { document.getElementById(`results-${t}`).hidden = true; });
       siteBlock.hidden = false;
       siteReport.innerHTML = '';
       siteWarning.hidden = true;
@@ -1056,7 +1216,8 @@
       try {
         const st = await api('/batch', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ sitemap_url: sitemapUrl, tools, sampled_per_template: sampled, lang: LANG }),
+          body: JSON.stringify({ sitemap_url: sitemapUrl, tools, sampled_per_template: sampled, lang: LANG,
+                                 check_pdfs: document.getElementById('check-pdfs').checked }),
         });
         siteRunId = st.run_id;
         if (st.wave_credit_warning) {
@@ -1094,8 +1255,9 @@
       const el = document.getElementById('results-axe-content');
       if (data.error) { el.innerHTML = `<p class="results-error">${escHtml(data.error)}</p>`; return; }
       const count = data.violation_count;
+      const pdfLinks = renderPdfLinks((data.page || {}).pdf_links);
       if (count === 0) {
-        el.innerHTML = `<p class="results-pass">&#10003; ${t('noViolations', data.passes)}</p>`;
+        el.innerHTML = `<p class="results-pass">&#10003; ${t('noViolations', data.passes)}</p>${pdfLinks}`;
         return;
       }
       const order = ['critical', 'serious', 'moderate', 'minor'];
@@ -1117,7 +1279,7 @@
             </div>
           </div>`;
       }).join('');
-      el.innerHTML = `<p class="violation-summary">${t('violationsFound', count)}</p>${cards}`;
+      el.innerHTML = `<p class="violation-summary">${t('violationsFound', count)}</p>${cards}${pdfLinks}`;
     }
 
     function renderLighthouse(data) {
@@ -1201,12 +1363,21 @@
       }
 
       ['axe', 'lighthouse', 'wave'].forEach(tool => {
-        document.getElementById(`results-${tool}`).hidden = !selectedTools.includes(tool);
+        document.getElementById(`results-${tool}`).hidden = pdfMode() || !selectedTools.includes(tool);
         document.getElementById(`results-${tool}-content`).innerHTML = `<p class="loading">${t('running')}</p>`;
       });
+      document.getElementById('results-pdf').hidden = true;
 
       resultsSection.hidden = false;
       exportBtn.hidden = true;
+      if (pdfMode()) {
+        runBtn.textContent = t('running');
+        runBtn.disabled = true;
+        await runPdf(targetUrl);
+        runBtn.textContent = idleLabel();
+        updateRunButton();
+        return;
+      }
       if (siteMode()) { await runSite(targetUrl, selectedTools); return; }
       runBtn.textContent = t('running');
       runBtn.disabled = true;

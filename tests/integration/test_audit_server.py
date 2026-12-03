@@ -111,3 +111,21 @@ def test_french_messages(server: str, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(audit_server, "expand_sitemap", lambda url: [])
     code, body = call(server, "/batch", {"sitemap_url": "https://shop.test/sitemap.xml", "lang": "fr"})
     assert code == 400 and body["error"].startswith("Aucune page")
+
+
+def test_pdf_endpoint(server: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    from auditors import pdf_runner
+
+    seen = []
+    monkeypatch.setattr(pdf_runner, "check_pdf",
+                        lambda url: seen.append(url) or {"source": url, "compliant": True})
+    code, body = call(server, "/pdf", {"url": "https://shop.test/menu.pdf"})
+    assert code == 200 and body["compliant"] is True and seen == ["https://shop.test/menu.pdf"]
+    code, body = call(server, "/pdf", {"url": "/etc/passwd"})  # no local files from the page
+    assert code == 400 and seen == ["https://shop.test/menu.pdf"]
+
+
+def test_site_audit_can_skip_pdfs(server: str) -> None:
+    code, started = call(server, "/batch", {"urls": PAGES, "tools": ["axe"], "delay_seconds": 0,
+                                            "check_pdfs": False})
+    assert code == 200 and "pdfs_found" not in started

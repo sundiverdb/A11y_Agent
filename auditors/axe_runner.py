@@ -21,6 +21,8 @@ PAGE_FACTS_JS = """() => {
     noindex: /noindex/i.test(robots),
     has_accessibility_link: links.some(a =>
       /accessib/i.test(a.getAttribute('href')) || /accessib/i.test(a.textContent)),
+    pdf_links: [...new Set(links.map(a => a.href)
+      .filter(h => /^https?:/i.test(h) && /\\.pdf$/i.test(new URL(h).pathname)))].slice(0, 50),
   };
 }"""
 

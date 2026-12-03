@@ -4,7 +4,7 @@
 
 New to this? Start with the step-by-step Getting started guide for [Mac](Getting%20started%20for%20Mac.md) or [Windows PC](Getting%20started%20for%20PC.md). You don't need Claude to use the agent in your browser.
 
-Audits web pages with axe-core, WAVE and Lighthouse. It works from a browser UI (`a11yagent.html`) or as an MCP server for Claude and other MCP clients.
+Audits web pages with axe-core, WAVE and Lighthouse, and PDFs with veraPDF. It works from a browser UI (`a11yagent.html`) or as an MCP server for Claude and other MCP clients.
 
 Automated tools catch only part of WCAG. A clean result does not show conformance, and these tools don't exercise menus, dialogs or checkout flows.
 
@@ -20,6 +20,10 @@ cp .env.example a11y_agent.env   # then add your WAVE key
 ```
 
 Lighthouse is optional: `npm install -g lighthouse`.
+
+PDF checks are optional: install Java and [veraPDF](https://verapdf.org/software/) (Greenfield). The agent looks for
+`VERAPDF_PATH` (environment or `a11y_agent.env`), then `verapdf` on the PATH, then `~/verapdf/verapdf`
+(`verapdf.bat` on Windows). Without it, PDF checks are skipped with a note.
 
 Add this to your MCP client's settings. In the Claude desktop app that file is `claude_desktop_config.json`. Use absolute paths, then restart the app.
 
@@ -38,10 +42,11 @@ Add this to your MCP client's settings. In the Claude desktop app that file is `
 
 | Tool | What it does |
 |---|---|
-| `audit_url` | Audits one page |
-| `start_batch_audit` | Starts a background audit from a URL list or `sitemap_url` |
+| `audit_url` | Audits one page; axe also lists the PDFs it links to |
+| `check_pdf` | Checks one PDF (web address or local file) against PDF/UA-1 with veraPDF |
+| `start_batch_audit` | Starts a background audit from a URL list or `sitemap_url`; with `check_pdfs` (on by default) it also checks the PDFs the pages link to |
 | `get_batch_status` | Shows progress |
-| `get_batch_report` | Summarizes results and writes `pages.csv` and `issues.csv` |
+| `get_batch_report` | Summarizes results and writes `pages.csv`, `issues.csv` and, when PDFs were checked, `documents.csv` |
 | `stop_batch_audit` | Stops after the current page |
 | `resume_batch_audit` | Continues a run, skipping saved pages |
 | `list_batch_audits` | Lists saved runs |
@@ -68,8 +73,10 @@ See `vendor/ms-act/VENDORED.md` for the pinned commit, licenses and update steps
    `.venv/bin/python audit_server.py` and open the page yourself.)
 2. Pick **English** or **Français** at the top. The choice is remembered, and the page opens in French when the
    browser is set to French.
-3. Choose **One page** and enter a page address, or **A whole site** and enter its sitemap
-   (usually `/sitemap.xml`; WordPress uses `/wp-sitemap.xml`, or `/sitemap_index.xml` with Yoast SEO).
+3. Choose **One page** and enter a page address, **A whole site** and enter its sitemap
+   (usually `/sitemap.xml`; WordPress uses `/wp-sitemap.xml`, or `/sitemap_index.xml` with Yoast SEO),
+   or **One PDF** and enter a PDF's address. After a one-page audit, PDFs linked from the page are listed
+   with a **Check this PDF** button.
 4. For a whole site, choose where WAVE and Lighthouse run. **One page of each type** keeps WAVE
    credit use low; axe still checks every page.
 
@@ -82,6 +89,9 @@ after the current page.
 - **Pacing:** one page at a time, with a 2-second delay by default.
 - **WAVE credits:** WAVE and Lighthouse run on the first page of each template. Set `sampled_tools_per_template` to 0 to run them on every page. The start result shows the planned request count.
 - **Blocking:** a page returning 403, 429 or 503 is retried once after 60 seconds. Five blocked pages in a row pause the run.
+- **PDFs:** after the pages, up to 50 PDFs linked from them (or listed in the sitemap) are checked with veraPDF,
+  one at a time. `documents.csv` has one row per PDF. veraPDF covers only the machine-checkable part of
+  PDF/UA; WCAG numbers are approximate, and reading order, alt text quality and tables need a manual check.
 - **Grouping:** `issues.csv` lists each rule once, with its affected page count and templates. Template names are guessed from URL paths.
 
 ## Test

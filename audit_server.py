@@ -10,8 +10,11 @@ Endpoints:
     POST /batch                 {"sitemap_url": "..."} or {"urls": [...]},
                                 plus optional "tools" and "sampled_per_template"
                                 (1 = WAVE and Lighthouse on one page per page type, 0 = all pages),
-                                and "lang": "fr" for French messages.
+                                "check_pdfs" (default true: check the PDFs the pages link to,
+                                with veraPDF), and "lang": "fr" for French messages.
                                 Starts a background site audit and returns its run ID.
+    POST /pdf                   {"url": "https://.../file.pdf"}
+                                Check one PDF with veraPDF (PDF/UA-1).
     GET  /batch/<run_id>        Progress of a site audit.
     GET  /batch/<run_id>/report Summary of a site audit; also writes pages.csv and issues.csv.
     POST /batch/<run_id>/stop   Stop a site audit after its current page.
@@ -58,6 +61,14 @@ def _audit_one(url: str, tools: list[str]) -> dict:
     return results
 
 
+def check_one_pdf(payload: dict) -> dict:
+    """Check one PDF by its web address. Local files aren't accepted from the browser page."""
+    from auditors.pdf_runner import check_pdf
+
+    url = validate_url(str(payload.get("url") or ""))
+    return check_pdf(url)
+
+
 def start_batch(payload: dict) -> dict:
     """Start a site audit from a sitemap or a URL list."""
     lang = "fr" if payload.get("lang") == "fr" else "en"
@@ -70,7 +81,8 @@ def start_batch(payload: dict) -> dict:
     tools = validate_tools(payload.get("tools") or ["axe"])
     sampled = int(payload.get("sampled_per_template", 1))
     delay = float(payload.get("delay_seconds", 2.0))
-    result = manager.create(urls, tools, delay, sampled)
+    check_pdfs = payload.get("check_pdfs", True) is not False
+    result = manager.create(urls, tools, delay, sampled, check_pdfs)
     warning = wave_credits.budget_warning(result.get("planned_requests", {}).get("wave", 0), lang)
     if warning:
         result["wave_credit_warning"] = warning
@@ -108,14 +120,17 @@ class AuditHandler(BaseHTTPRequestHandler):
         if match and match[2] == "/stop":
             self._run_action(lambda: manager.stop(match[1]))
             return
-        if path not in ("/audit", "/batch"):
-            self._respond(404, {"error": "Not found. Use POST /audit or POST /batch"})
+        if path not in ("/audit", "/batch", "/pdf"):
+            self._respond(404, {"error": "Not found. Use POST /audit, /batch or /pdf"})
             return
         payload = self._read_json()
         if payload is None:
             return
         if path == "/batch":
             self._run_action(lambda: start_batch(payload))
+            return
+        if path == "/pdf":
+            self._run_action(lambda: check_one_pdf(payload))
             return
         url = payload.get("url")
         if not url:

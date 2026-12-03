@@ -105,6 +105,21 @@ Lighthouse est l'outil de vérification gratuit de Google. Il a besoin d'un autr
 
 Si vous sautez cette étape, décochez simplement **Lighthouse** quand vous lancez un audit.
 
+## Également facultatif : vérifier les PDF
+
+L'agent peut vérifier l'accessibilité des PDF avec **veraPDF**, un outil gratuit. Il a besoin de Java.
+
+1. Allez sur [adoptium.net](https://adoptium.net/), puis téléchargez et installez la dernière version **LTS**
+   (elle peut s'appeler Temurin). Choisissez l'installateur adapté à votre Mac (puce Apple ou Intel).
+2. Allez sur [verapdf.org/software](https://verapdf.org/software/) et téléchargez l'installateur de la dernière
+   version. Ouvrez le fichier ZIP téléchargé.
+3. Dans le dossier qui s'ouvre, double-cliquez sur **verapdf-install**. Si votre Mac le bloque, ouvrez
+   **Réglages Système**, allez dans **Confidentialité et sécurité**, puis choisissez **Ouvrir quand même**.
+4. Quand l'installateur demande quels éléments installer, gardez **veraPDF Greenfield**. Gardez le dossier
+   d'installation proposé (**verapdf** dans votre dossier de départ) pour que l'agent le trouve tout seul.
+
+Si vous sautez cette étape, l'agent fonctionne quand même ; il indique simplement que les PDF n'ont pas été vérifiés.
+
 ## Étape 7 : lancer l'agent
 
 1. Ouvrez votre dossier **A11y_Agent** dans le Finder.
@@ -162,4 +177,5 @@ Double-cliquez sur **Start A11y Agent.command**. C'est tout.
 | Une erreur axe qui parle de Playwright ou de Chromium | L'étape 4 n'est pas allée au bout. Collez de nouveau ses lignes dans le Terminal. |
 | « WAVE_API_KEY is not configured » | Faites l'étape 5, ou décochez **WAVE API**. |
 | « Lighthouse CLI not found » | Faites l'étape 6, ou décochez **Lighthouse**. |
+| « veraPDF not found » | Suivez les étapes **vérifier les PDF** après l'étape 6. Si vous avez installé veraPDF ailleurs, ajoutez une ligne comme `VERAPDF_PATH=/Applications/verapdf/verapdf` dans **a11y_agent.env**. |
 | Double-cliquer sur le fichier de lancement ne fait rien | Dans le Terminal, collez `cd ~/Documents/A11y_Agent` et appuyez sur Retour, puis collez `chmod +x "Start A11y Agent.command"` et appuyez sur Retour. Réessayez. |

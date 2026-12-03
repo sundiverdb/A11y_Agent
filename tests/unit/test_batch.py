@@ -147,3 +147,75 @@ def test_one_tool_crash_does_not_end_run() -> None:
 def test_origin_allowed(origin: str | None, allowed: bool) -> None:
     """Only local origins may call the HTTP servers."""
     assert origin_allowed(origin) is allowed
+
+
+def axe_with_pdfs(url: str) -> dict[str, Any]:
+    """Every page links to the same price list; the about page also links to a menu."""
+    links = ["https://cdn.x.com/files/prices.pdf"]
+    if url.endswith("/about"):
+        links.append("https://x.com/menu.pdf")
+    return {**axe_ok(url), "page": {"status": 200, "pdf_links": links}}
+
+
+def pdf_fake(calls: list[str]):
+    def check(url: str) -> dict[str, Any]:
+        calls.append(url)
+        if "menu" in url:
+            return {"source": url, "file_name": "menu.pdf", "compliant": True,
+                    "failed_rule_count": 0, "failed_checks": 0, "failed_rules": []}
+        return {"source": url, "file_name": "prices.pdf", "compliant": False,
+                "failed_rule_count": 1, "failed_checks": 4, "failed_rules": [
+                    {"rule": "7.3-1", "description": "Figures need alt text", "wcag": "1.1.1",
+                     "failed_checks": 4, "examples": []}]}
+    return check
+
+
+def test_pdfs_found_on_pages_are_checked_once() -> None:
+    """Linked PDFs (and PDFs in the URL list) are checked after the pages, once each."""
+    calls: list[str] = []
+    manager = batch.BatchManager(runners={"axe": axe_with_pdfs, "pdf": pdf_fake(calls)})
+    urls = ["https://x.com/a", "https://x.com/about", "https://x.com/guide.PDF"]
+    started = manager.create(urls, ["axe"], 0, 1)
+    assert started["pages_total"] == 2  # the PDF isn't opened as a page
+    run = manager.get(started["run_id"])
+    wait(run)
+    assert sorted(calls) == ["https://cdn.x.com/files/prices.pdf", "https://x.com/guide.PDF",
+                             "https://x.com/menu.pdf"]
+    report = run.report()
+    assert report["state"] == "finished" and report["pdfs_done"] == 3
+    docs = report["documents"]
+    assert docs["checked"] == 3 and docs["passed"] == 1 and docs["failed"] == 2
+    assert docs["top_rules"][0] == {"rule": "7.3-1", "description": "Figures need alt text",
+                                    "wcag": "1.1.1", "documents": 2, "failed_checks": 8}
+    with open(report["files"]["documents"], encoding="utf-8-sig") as handle:
+        rows = {r["pdf_url"]: r for r in csv.DictReader(handle)}
+    assert rows["https://cdn.x.com/files/prices.pdf"]["found_on"] == "https://x.com/a"
+    assert rows["https://x.com/guide.PDF"]["found_on"] == "sitemap"
+    assert rows["https://x.com/menu.pdf"]["result"] == "passed automated checks"
+
+
+def test_missing_verapdf_noted_once() -> None:
+    """Without veraPDF the run notes it once and still finishes."""
+    calls: list[str] = []
+
+    def missing(url: str) -> dict[str, Any]:
+        calls.append(url)
+        return {"source": url, "error": "veraPDF not found, so PDFs were not checked.",
+                "skipped": True}
+
+    manager = batch.BatchManager(runners={"axe": axe_with_pdfs, "pdf": missing})
+    run = manager.get(manager.create(["https://x.com/about"], ["axe"], 0, 1)["run_id"])
+    wait(run)
+    report = run.report()
+    assert len(calls) == 1 and report["state"] == "finished"
+    assert "veraPDF not found" in report["documents"]["skipped_reason"]
+
+
+def test_pdf_checks_can_be_turned_off() -> None:
+    """check_pdfs=False skips PDFs entirely."""
+    calls: list[str] = []
+    manager = batch.BatchManager(runners={"axe": axe_with_pdfs, "pdf": pdf_fake(calls)})
+    started = manager.create(["https://x.com/about"], ["axe"], 0, 1, check_pdfs=False)
+    run = manager.get(started["run_id"])
+    wait(run)
+    assert calls == [] and "documents" not in run.report() and "pdfs_found" not in run.status()

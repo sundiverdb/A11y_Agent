@@ -41,7 +41,10 @@ def test_tools_over_stdio(site: str, tmp_path: Path) -> None:
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 names = {t.name for t in (await session.list_tools()).tools}
-                assert {"audit_url", "start_batch_audit", "get_batch_report"} <= names
+                assert {"audit_url", "start_batch_audit", "get_batch_report", "check_pdf"} <= names
+
+                pdf = (await session.call_tool("check_pdf", {"source": f"{site}/nope.pdf"}))
+                assert "error" in pdf.structured_content  # 404, or veraPDF not installed
 
                 one = await session.call_tool("audit_url", {"url": f"{site}/bad_page.html"})
                 data = one.structured_content

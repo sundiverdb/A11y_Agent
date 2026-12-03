@@ -103,6 +103,21 @@ Lighthouse is Google's free checking tool. It needs one more program, Node.js.
 
 If you skip this, just uncheck **Lighthouse** when you run an audit.
 
+## Also optional: check PDFs
+
+The agent can check PDFs for accessibility with **veraPDF**, a free tool. It needs Java.
+
+1. Go to [adoptium.net](https://adoptium.net/) and download and install the latest **LTS** version
+   (it may be called Temurin). Choose the installer that matches your Mac (Apple chip or Intel).
+2. Go to [verapdf.org/software](https://verapdf.org/software/) and download the installer for the latest
+   version. Open the ZIP file it downloads.
+3. In the folder that opens, double-click **verapdf-install**. If your Mac blocks it, open **System Settings**,
+   go to **Privacy & Security**, and select **Open Anyway**.
+4. When the installer asks which parts to install, keep **veraPDF Greenfield**. Keep the suggested install folder
+   (**verapdf** in your home folder) so the agent finds it on its own.
+
+If you skip this, the agent still works; it just tells you PDFs weren't checked.
+
 ## Step 7: Start the agent
 
 1. Open your **A11y_Agent** folder in Finder.
@@ -157,4 +172,5 @@ Double-click **Start A11y Agent.command**. That's it.
 | An axe error about Playwright or Chromium | Step 4 didn't finish. Paste its lines into Terminal again. |
 | "WAVE_API_KEY is not configured" | Do step 5, or uncheck **WAVE API**. |
 | "Lighthouse CLI not found" | Do step 6, or uncheck **Lighthouse**. |
+| "veraPDF not found" | Do the **check PDFs** steps after step 6. If you installed veraPDF somewhere else, add a line like `VERAPDF_PATH=/Applications/verapdf/verapdf` to **a11y_agent.env**. |
 | Double-clicking the start file does nothing | In Terminal, paste `cd ~/Documents/A11y_Agent` and press Return, then paste `chmod +x "Start A11y Agent.command"` and press Return. Try again. |

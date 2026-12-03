@@ -27,6 +27,7 @@ VALID_TOOLS = ("axe", "wave", "lighthouse")
 SAMPLED_TOOLS = ("wave", "lighthouse")  # paid or slow, so run per template by default
 MIN_DELAY_SECONDS = 0.5
 MAX_URLS = 5000
+MAX_PDFS = 50  # PDFs checked per run
 MAX_CHILD_SITEMAPS = 50
 MAX_SITEMAP_BYTES = 20_000_000
 RETRY_WAIT_SECONDS = 60.0
@@ -40,6 +41,10 @@ PAGE_COLUMNS = [
     "axe_violations", "axe_critical", "axe_serious", "axe_moderate", "axe_minor",
     "axe_needs_review", "axe_rules", "wave_errors", "wave_contrast", "wave_alerts",
     "lighthouse_accessibility", "tools_run", "error",
+]
+DOCUMENT_COLUMNS = [
+    "pdf_url", "file_name", "found_on", "result", "failed_rules", "failed_checks", "wcag",
+    "top_rules", "error",
 ]
 ISSUE_COLUMNS = [
     "tool", "rule", "severity", "wcag", "pages_affected", "templates", "instances",
@@ -59,6 +64,18 @@ def default_runners() -> dict[str, Callable[[str], dict[str, Any]]]:
     from auditors.wave_runner import run_wave
 
     return {"axe": run_axe, "wave": run_wave, "lighthouse": run_lighthouse}
+
+
+def default_pdf_checker() -> Callable[[str], dict[str, Any]]:
+    """Import the veraPDF runner lazily."""
+    from auditors.pdf_runner import check_pdf
+
+    return check_pdf
+
+
+def is_pdf_url(url: str) -> bool:
+    """True when a URL's path ends in .pdf."""
+    return urllib.parse.urlsplit(url).path.lower().endswith(".pdf")
 
 
 def validate_url(url: str) -> str:
@@ -202,6 +219,58 @@ def page_row(record: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def pdf_targets(cfg: dict[str, Any], records: list[dict[str, Any]]) -> dict[str, str]:
+    """Return PDFs to check, mapped to the first page that links to them (or 'sitemap')."""
+    found: dict[str, str] = {u: "sitemap" for u in cfg.get("pdf_urls") or []}
+    for record in records:
+        page = (record.get("axe") or {}).get("page") or {}
+        for link in page.get("pdf_links") or []:
+            found.setdefault(link.split("#")[0], record["url"])
+    return dict(list(found.items())[:MAX_PDFS])
+
+
+def document_row(doc: dict[str, Any]) -> dict[str, Any]:
+    """Flatten one PDF result into a documents.csv row."""
+    rules = doc.get("failed_rules") or []
+    if doc.get("error"):
+        result = "not checked"
+    else:
+        result = "passed automated checks" if doc.get("compliant") else "failed"
+    wcag = sorted({c.strip() for r in rules for c in (r.get("wcag") or "").split(";") if c.strip()})
+    return {
+        "pdf_url": doc.get("source", ""), "file_name": doc.get("file_name", ""),
+        "found_on": doc.get("found_on", ""), "result": result,
+        "failed_rules": doc.get("failed_rule_count", "") if not doc.get("error") else "",
+        "failed_checks": doc.get("failed_checks", "") if not doc.get("error") else "",
+        "wcag": "; ".join(wcag),
+        "top_rules": "; ".join(f"{r['rule']} {r['description']}" for r in rules[:5]),
+        "error": (doc.get("error") or "").splitlines()[0] if doc.get("error") else "",
+    }
+
+
+def documents_summary(docs: list[dict[str, Any]], top: int = 20) -> dict[str, Any]:
+    """Summarize PDF results: counts and the rules that fail in the most documents."""
+    rules: dict[str, dict[str, Any]] = {}
+    for doc in docs:
+        for rule in doc.get("failed_rules") or []:
+            item = rules.setdefault(rule["rule"], {
+                "rule": rule["rule"], "description": rule.get("description", ""),
+                "wcag": rule.get("wcag", ""), "documents": 0, "failed_checks": 0})
+            item["documents"] += 1
+            item["failed_checks"] += rule.get("failed_checks", 0)
+    top_rules = sorted(rules.values(), key=lambda r: (-r["documents"], -r["failed_checks"]))
+    skipped = next((d["error"] for d in docs if d.get("skipped")), "")
+    return {
+        "checked": sum(1 for d in docs if not d.get("error")),
+        "failed": sum(1 for d in docs if not d.get("error") and not d.get("compliant")),
+        "passed": sum(1 for d in docs if not d.get("error") and d.get("compliant")),
+        "not_checked": sum(1 for d in docs if d.get("error")),
+        "skipped_reason": skipped,
+        "top_rules": top_rules[:max(0, top)],
+        "documents": [document_row(d) for d in docs],
+    }
+
+
 def aggregate_issues(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Group findings by rule so a template bug is one row, worst and widest first."""
     issues: dict[tuple[str, str], dict[str, Any]] = {}
@@ -262,16 +331,29 @@ class BatchRun:
         """Path of the append-only results log."""
         return self.dir / "results.jsonl"
 
+    @property
+    def pdfs_path(self) -> Path:
+        """Path of the append-only PDF results log."""
+        return self.dir / "pdfs.jsonl"
+
     def config(self) -> dict[str, Any]:
         """Read the saved run settings."""
         return json.loads((self.dir / "config.json").read_text(encoding="utf-8"))
 
     def records(self) -> list[dict[str, Any]]:
         """Read saved page results, skipping a partial last line after a crash."""
-        if not self.results_path.exists():
+        return self._read_log(self.results_path)
+
+    def pdf_records(self) -> list[dict[str, Any]]:
+        """Read saved PDF results."""
+        return self._read_log(self.pdfs_path)
+
+    @staticmethod
+    def _read_log(path: Path) -> list[dict[str, Any]]:
+        if not path.exists():
             return []
         out = []
-        for line in self.results_path.read_text(encoding="utf-8").splitlines():
+        for line in path.read_text(encoding="utf-8").splitlines():
             try:
                 out.append(json.loads(line))
             except json.JSONDecodeError:
@@ -284,6 +366,11 @@ class BatchRun:
         files = {"pages": self.dir / "pages.csv", "issues": self.dir / "issues.csv"}
         rows = {"pages": [page_row(r) for r in records], "issues": aggregate_issues(records)}
         columns = {"pages": PAGE_COLUMNS, "issues": ISSUE_COLUMNS}
+        docs = self.pdf_records()
+        if docs:
+            files["documents"] = self.dir / "documents.csv"
+            rows["documents"] = [document_row(d) for d in docs]
+            columns["documents"] = DOCUMENT_COLUMNS
         for key, path in files.items():
             with open(path, "w", newline="", encoding="utf-8-sig") as handle:
                 writer = csv.DictWriter(handle, fieldnames=columns[key])
@@ -305,6 +392,30 @@ class BatchRun:
     @staticmethod
     def _blocked(record: dict[str, Any]) -> bool:
         return ((record.get("axe") or {}).get("page") or {}).get("status") in BLOCK_STATUSES
+
+    def _check_pdfs(self, cfg: dict[str, Any],
+                    checker: Callable[[str], dict[str, Any]]) -> bool:
+        """Check PDFs found on the pages. Returns False if stopped part way."""
+        done = {d.get("source") for d in self.pdf_records()}
+        targets = pdf_targets(cfg, self.records())
+        for pdf_url, found_on in targets.items():
+            if pdf_url in done:
+                continue
+            if self.stop_event.is_set():
+                return False
+            self.detail = f"Checking PDFs ({len(done) + 1} of {len(targets)})."
+            try:
+                doc = checker(pdf_url)
+            except Exception as exc:  # noqa: BLE001 - one bad PDF must not end the run
+                doc = {"source": pdf_url, "error": f"{type(exc).__name__}: {exc}"}
+            doc = {**doc, "source": pdf_url, "found_on": found_on}
+            with open(self.pdfs_path, "a", encoding="utf-8") as handle:
+                handle.write(json.dumps(doc) + "\n")
+            done.add(pdf_url)
+            if doc.get("skipped"):  # veraPDF isn't installed: one note is enough
+                return True
+            self.stop_event.wait(cfg["delay_seconds"])
+        return True
 
     def _work(self, runners: dict[str, Callable[[str], dict[str, Any]]],
               retry_wait: float) -> None:
@@ -336,6 +447,11 @@ class BatchRun:
                 with open(self.results_path, "a", encoding="utf-8") as handle:
                     handle.write(json.dumps(record) + "\n")
                 self.stop_event.wait(cfg["delay_seconds"])
+            if cfg.get("check_pdfs"):
+                checker = runners.get("pdf") or default_pdf_checker()
+                if not self._check_pdfs(cfg, checker):
+                    self.state, self.detail = "stopped", "Stopped on request."
+                    return
             self.state, self.detail = "finished", ""
         except Exception as exc:  # noqa: BLE001 - surfaced through status
             self.state, self.detail = "failed", f"{type(exc).__name__}: {exc}"
@@ -356,15 +472,24 @@ class BatchRun:
         """Summarize progress. A run with no live thread is reported as interrupted."""
         cfg = self.config()
         alive = bool(self.thread and self.thread.is_alive())
-        done = len({r["url"] for r in self.records()})
+        records = self.records()
+        done = len({r["url"] for r in records})
         state = self.state
+        docs = self.pdf_records()
+        pdfs_done = len({d.get("source") for d in docs})
+        pdfs_found = len(pdf_targets(cfg, records)) if cfg.get("check_pdfs") else 0
+        pdfs_pending = pdfs_done < pdfs_found and not any(d.get("skipped") for d in docs)
         if state in ("idle", "running") and not alive:
-            state = "finished" if done >= len(cfg["urls"]) else "interrupted"
-        return {
+            complete = done >= len(cfg["urls"]) and not pdfs_pending
+            state = "finished" if complete else "interrupted"
+        out = {
             "run_id": self.run_id, "state": state, "detail": self.detail,
             "pages_done": done, "pages_total": len(cfg["urls"]), "tools": cfg["tools"],
             "output_folder": str(self.dir),
         }
+        if cfg.get("check_pdfs"):
+            out.update(check_pdfs=True, pdfs_found=pdfs_found, pdfs_done=pdfs_done)
+        return out
 
     def report(self, top: int = 20) -> dict[str, Any]:
         """Export the CSVs and return a summary with the leading issues."""
@@ -378,9 +503,11 @@ class BatchRun:
             item["pages"] += 1
             item["pages_with_axe_violations"] += 1 if row["axe_violations"] else 0
             item["pages_with_errors"] += 1 if row["error"] else 0
+        docs = self.pdf_records()
         return {
             **self.status(), "files": files, "templates": dict(by_template),
             "unique_issues": len(issues), "top_issues": issues[:max(0, top)],
+            **({"documents": documents_summary(docs, top)} if docs else {}),
             "note": ("Automated tools catch only part of WCAG. Clean results do not show "
                      "conformance, and interactive states were not exercised."),
         }
@@ -411,22 +538,31 @@ class BatchManager:
                 raise RuntimeError(f"Run {run.run_id} is still going. Stop it or wait.")
 
     def create(self, urls: list[str], tools: list[str], delay_seconds: float,
-               sampled_per_template: int) -> dict[str, Any]:
-        """Validate the request, save its settings and start the run."""
+               sampled_per_template: int, check_pdfs: bool = True) -> dict[str, Any]:
+        """Validate the request, save its settings and start the run.
+
+        With check_pdfs, PDFs linked from the pages (and PDFs in the URL list) are
+        checked with veraPDF after the pages.
+        """
         tools = validate_tools(tools)
-        clean = list(dict.fromkeys(validate_url(u) for u in urls))
-        if not clean or len(clean) > MAX_URLS:
+        every = list(dict.fromkeys(validate_url(u) for u in urls))
+        clean = [u for u in every if not is_pdf_url(u)]
+        pdf_urls = [u for u in every if is_pdf_url(u)]
+        if not check_pdfs:
+            pdf_urls = []
+        if (not clean and not pdf_urls) or len(clean) > MAX_URLS:
             raise ValueError(f"Provide between 1 and {MAX_URLS} URLs. Received {len(clean)}.")
         if sampled_per_template < 0:
             raise ValueError("sampled_tools_per_template must be 0 (all pages) or more.")
         with self.lock:
             self._assert_idle()
-            host = urllib.parse.urlsplit(clean[0]).hostname or "site"
+            host = urllib.parse.urlsplit((clean or pdf_urls)[0]).hostname or "site"
             stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
             run = BatchRun(f"{host.lower()}-{stamp}")
             run.dir.mkdir(parents=True, exist_ok=False)
             config = {"urls": clean, "tools": tools, "sampled_per_template": sampled_per_template,
-                      "delay_seconds": max(MIN_DELAY_SECONDS, delay_seconds)}
+                      "delay_seconds": max(MIN_DELAY_SECONDS, delay_seconds),
+                      "check_pdfs": bool(check_pdfs), "pdf_urls": pdf_urls}
             (run.dir / "config.json").write_text(json.dumps(config, indent=2), encoding="utf-8")
             self.runs[run.run_id] = run
             run.start(self.runners, self.retry_wait)
