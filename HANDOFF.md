@@ -4,11 +4,13 @@ Last updated: November 26, 2026. Read this first when picking up work on the age
 
 ## Where things stand
 
-- All work is on `main` (latest: French README, MIT license). 40 tests pass:
+- All work is on `main` (latest: French README, MIT license). 42 tests pass:
   `cd ~/developer/GitHub/A11y_Agent && .venv/bin/python -m pytest tests/unit tests/integration/test_audit_server.py`
 - Two ways in:
   - **MCP server** `a11y-agent` (`mcp_server.py`), loaded by the Claude desktop app.
-  - **Browser page** `a11yagent.html` with `audit_server.py`; double-click `Start A11y Agent.command`.
+  - **Browser page** `a11yagent.html` with `audit_server.py`; double-click `Start A11y Agent.command` (Mac)
+    or `Start A11y Agent.bat` (Windows). Beginner guides: `Getting started for Mac.md` (also in French) and
+    `Getting started for PC.md`.
     One page, or a whole site from its sitemap. English and French (switch at the top; strings live in the
     `STR` table in the page's script, so any new text needs both languages).
 - Batch runs and results: `~/.a11y_agent/runs/`. WAVE balance: `~/.a11y_agent/wave_credits.json`

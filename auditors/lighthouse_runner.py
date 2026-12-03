@@ -11,7 +11,9 @@ from typing import Any
 
 def run_lighthouse(url: str) -> dict[str, Any]:
     """Run lighthouse CLI and return category scores + failed a11y audits."""
-    if not shutil.which("lighthouse"):
+    # Use the full path: on Windows the command is lighthouse.cmd, which can't be launched by name.
+    lighthouse = shutil.which("lighthouse")
+    if not lighthouse:
         return {
             "error": (
                 "Lighthouse CLI not found.\n"
@@ -23,7 +25,7 @@ def run_lighthouse(url: str) -> dict[str, Any]:
     try:
         result = subprocess.run(
             [
-                "lighthouse",
+                lighthouse,
                 url,
                 "--output=json",
                 "--output-path=stdout",
@@ -32,6 +34,8 @@ def run_lighthouse(url: str) -> dict[str, Any]:
             ],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=120,
         )
     except subprocess.TimeoutExpired:

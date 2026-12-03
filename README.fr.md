@@ -2,6 +2,8 @@
 
 [English](README.md) | **Français**
 
+Vous débutez ? Suivez le guide pas à pas pour [Mac](Getting%20started%20for%20Mac.fr.md) ou [PC Windows](Getting%20started%20for%20PC.md) (en anglais). Vous n'avez pas besoin de Claude pour utiliser l'agent dans votre navigateur.
+
 A11y Agent audite des pages web avec axe-core, WAVE et Lighthouse. Il s'utilise depuis une interface dans le navigateur (`a11yagent.html`) ou comme serveur MCP pour Claude et d'autres clients MCP. La page du navigateur existe en français et en anglais (bouton **Français** / **English** en haut de la page). Les résultats bruts des outils et les rapports restent en anglais.
 
 Les outils automatiques ne détectent qu'une partie des problèmes WCAG. Un résultat sans erreur ne prouve pas la conformité, et ces outils ne testent pas les menus, les boîtes de dialogue ni les tunnels de commande.

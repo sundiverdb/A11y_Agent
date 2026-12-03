@@ -1,0 +1,165 @@
+# Bien démarrer avec A11y Agent sur Mac
+
+[English](Getting%20started%20for%20Mac.md) | **Français**
+
+A11y Agent vérifie l'accessibilité des pages web. Vous saisissez une adresse, vous choisissez quelques
+options, et il vous montre ce qu'il a trouvé. Tout se passe sur votre ordinateur.
+
+**Vous n'avez pas besoin de Claude** pour l'utiliser ainsi. (Claude peut aussi lancer l'agent pour vous,
+mais cette installation s'adresse aux utilisateurs techniques. Voir le [README](README.fr.md).)
+
+Ce guide est pour un Mac. Sur un PC Windows, suivez [Getting started for PC](Getting%20started%20for%20PC.md) (en anglais pour l'instant). L'installation prend environ 15 minutes,
+et vous ne la faites qu'une fois.
+
+## Ce qu'il vous faut
+
+- Un Mac connecté à Internet
+- Le dossier A11y Agent (étape 2)
+- Facultatif : une clé WAVE de WebAIM, si vous voulez les résultats de WAVE (étape 5)
+
+## Étape 1 : installer Python
+
+Python est le logiciel gratuit qui fait tourner l'agent.
+
+1. Allez sur [python.org/downloads](https://www.python.org/downloads/) et cliquez sur le bouton jaune **Download Python**.
+2. Ouvrez le fichier téléchargé et suivez l'installation. Cliquez sur **Continuer** et **Accepter** jusqu'à la fin.
+3. Ensuite, ouvrez **Applications**, puis le dossier **Python 3** (par exemple **Python 3.13**), et
+   double-cliquez sur **Install Certificates.command**. Une fenêtre s'ouvre, travaille un instant et indique
+   que c'est terminé. Vous pouvez la fermer. (L'installation ouvre parfois ce dossier pour vous.)
+
+Il faut Python 3.11 ou plus récent. Le bouton de téléchargement donne toujours la dernière version.
+
+## Étape 2 : récupérer le dossier A11y Agent
+
+1. Allez sur la page du projet sur GitHub : [github.com/sundiverdb/A11y_Agent](https://github.com/sundiverdb/A11y_Agent).
+   Si la page est introuvable, demandez l'accès à Dave ou une copie du dossier.
+2. Cliquez sur le bouton vert **Code**, puis sur **Download ZIP**.
+3. Ouvrez votre dossier **Téléchargements** et double-cliquez sur le fichier ZIP pour le décompresser.
+4. Renommez le nouveau dossier **A11y_Agent** (il s'appelle peut-être `A11y_Agent-main`).
+5. Déplacez le dossier **A11y_Agent** dans votre dossier **Documents**.
+
+## Étape 3 : ouvrir le Terminal
+
+Le Terminal est une application du Mac où l'on tape des commandes. Vous n'en aurez besoin que pour l'étape suivante.
+
+1. Appuyez sur **Commande + Espace**, tapez **Terminal**, puis appuyez sur **Retour**.
+2. Une fenêtre s'ouvre avec un curseur qui clignote.
+
+## Étape 4 : installer ce dont l'agent a besoin
+
+Copiez chaque ligne ci-dessous, collez-la dans le Terminal et appuyez sur **Retour**. Attendez que chacune
+soit terminée (le curseur revient) avant de coller la suivante.
+
+```bash
+cd ~/Documents/A11y_Agent
+```
+
+```bash
+python3 -m venv .venv
+```
+
+```bash
+.venv/bin/pip install -r requirements.txt
+```
+
+```bash
+.venv/bin/playwright install chromium
+```
+
+Les deux dernières téléchargent plusieurs fichiers et peuvent prendre quelques minutes. C'est normal de
+voir beaucoup de texte défiler.
+
+Si vous voyez **« No such file or directory »** après la première ligne, le dossier n'est pas dans
+Documents ou porte un autre nom. Revenez à l'étape 2.
+
+## Étape 5 (facultative) : ajouter votre clé WAVE
+
+WAVE est l'un des trois outils de vérification. Il est géré par WebAIM et coûte un petit montant par page.
+Vous pouvez sauter cette étape et utiliser gratuitement les deux autres outils.
+
+1. Obtenez une clé sur [wave.webaim.org/api](https://wave.webaim.org/api/).
+2. Collez ces deux lignes dans le Terminal, une à la fois :
+
+   ```bash
+   cd ~/Documents/A11y_Agent
+   ```
+
+   ```bash
+   cp .env.example a11y_agent.env && open -e a11y_agent.env
+   ```
+
+3. Un fichier texte s'ouvre. Après `WAVE_API_KEY=`, collez votre clé sans espace, puis enregistrez et fermez le fichier.
+
+Gardez ce fichier privé. C'est votre clé, et le dossier est réglé pour qu'elle ne soit jamais envoyée sur GitHub.
+
+## Étape 6 (facultative) : ajouter Lighthouse
+
+Lighthouse est l'outil de vérification gratuit de Google. Il a besoin d'un autre logiciel, Node.js.
+
+1. Allez sur [nodejs.org](https://nodejs.org/), puis téléchargez et installez la version marquée **LTS**.
+2. Collez ceci dans le Terminal et appuyez sur **Retour** :
+
+   ```bash
+   npm install -g lighthouse
+   ```
+
+Si vous sautez cette étape, décochez simplement **Lighthouse** quand vous lancez un audit.
+
+## Étape 7 : lancer l'agent
+
+1. Ouvrez votre dossier **A11y_Agent** dans le Finder.
+2. Double-cliquez sur **Start A11y Agent.command**.
+3. Une fenêtre de Terminal s'ouvre, puis l'agent s'ouvre dans votre navigateur.
+
+**Laissez cette fenêtre de Terminal ouverte** pendant que vous utilisez l'agent. Fermez-la quand vous avez fini.
+
+La première fois, votre Mac peut refuser d'ouvrir le fichier parce qu'il vient d'Internet. Dans ce cas :
+
+1. Ouvrez **Réglages Système**, puis **Confidentialité et sécurité**.
+2. Faites défiler et cliquez sur **Ouvrir quand même** à côté du message concernant **Start A11y Agent.command**.
+3. Double-cliquez de nouveau sur le fichier et confirmez avec **Ouvrir** ou **Ouvrir quand même**.
+
+Vous n'aurez à le faire qu'une fois.
+
+## Étape 8 : faire votre premier audit
+
+1. Choisissez **Français** ou **English** en haut de la page. L'agent retient votre choix.
+2. Sous **Que voulez-vous auditer ?**, choisissez :
+   - **Une page** pour vérifier une seule adresse, ou
+   - **Un site entier** pour vérifier chaque page du plan du site (sitemap). La page explique où le trouver.
+3. Saisissez ou collez l'adresse.
+4. Cochez les outils à utiliser. Si vous avez sauté les étapes 5 ou 6, décochez **WAVE API** ou **Lighthouse**.
+5. Choisissez **Auditer la page** ou **Auditer le site**.
+
+Les résultats s'affichent en dessous. **Exporter en PDF** les enregistre sous forme de rapport.
+
+L'audit d'un site entier prend du temps : environ une minute par page avec les trois outils, moins avec axe
+seul. Vous pouvez continuer à travailler pendant ce temps, ou choisir **Arrêter l'audit** pour l'interrompre.
+Ce qui a déjà été vérifié est conservé.
+
+## Les fois suivantes
+
+Double-cliquez sur **Start A11y Agent.command**. C'est tout.
+
+## Bon à savoir
+
+- **Les outils automatiques ne trouvent qu'une partie des problèmes.** Un résultat sans erreur ne veut pas
+  dire qu'un site est entièrement accessible. Les menus, fenêtres, formulaires et paiements doivent encore
+  être testés à la main, au clavier et avec un lecteur d'écran.
+- **Ne vérifiez que des sites qui vous appartiennent ou que vous avez le droit de tester.** L'audit d'un site
+  entier visite beaucoup de pages.
+- **WAVE est payant à la page.** Pour un site entier, **Une page de chaque type** limite le coût.
+  L'agent vous prévient si un audit risque d'utiliser plus de crédits WAVE que vous n'en avez.
+- **Les résultats complets sont enregistrés** dans un dossier `.a11y_agent/runs` de votre dossier personnel.
+  La page indique l'emplacement exact après l'audit d'un site entier.
+
+## En cas de problème
+
+| Ce que vous voyez | Que faire |
+|---|---|
+| « Impossible de joindre le serveur d'audit » | La fenêtre de Terminal de l'étape 7 a été fermée. Double-cliquez de nouveau sur **Start A11y Agent.command**. |
+| « command not found: python3 » à l'étape 4 | Python n'est pas installé. Revenez à l'étape 1, puis ouvrez une nouvelle fenêtre de Terminal. |
+| Une erreur axe qui parle de Playwright ou de Chromium | L'étape 4 n'est pas allée au bout. Collez de nouveau ses lignes dans le Terminal. |
+| « WAVE_API_KEY is not configured » | Faites l'étape 5, ou décochez **WAVE API**. |
+| « Lighthouse CLI not found » | Faites l'étape 6, ou décochez **Lighthouse**. |
+| Double-cliquer sur le fichier de lancement ne fait rien | Dans le Terminal, collez `cd ~/Documents/A11y_Agent` et appuyez sur Retour, puis collez `chmod +x "Start A11y Agent.command"` et appuyez sur Retour. Réessayez. |
