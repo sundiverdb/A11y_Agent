@@ -459,13 +459,20 @@ class BatchRun:
             self.export()
 
     def start(self, runners: dict[str, Callable[[str], dict[str, Any]]] | None = None,
-              retry_wait: float = RETRY_WAIT_SECONDS) -> None:
-        """Run or resume the audit on a background thread."""
+              retry_wait: float = RETRY_WAIT_SECONDS,
+              on_done: Callable[[], None] | None = None) -> None:
+        """Run or resume the audit on a background thread; call on_done when it ends."""
         self.stop_event.clear()
         self.state, self.detail = "running", ""
-        self.thread = threading.Thread(
-            target=self._work, args=(runners or default_runners(), retry_wait), daemon=True
-        )
+
+        def work() -> None:
+            try:
+                self._work(runners or default_runners(), retry_wait)
+            finally:
+                if on_done:
+                    on_done()
+
+        self.thread = threading.Thread(target=work, daemon=True)
         self.thread.start()
 
     def status(self) -> dict[str, Any]:
@@ -489,6 +496,9 @@ class BatchRun:
         }
         if cfg.get("check_pdfs"):
             out.update(check_pdfs=True, pdfs_found=pdfs_found, pdfs_done=pdfs_done)
+        if state == "queued":
+            out["message"] = (f"Queued: {self.detail} You can stop it to take it out of "
+                              "the queue.")
         return out
 
     def report(self, top: int = 20) -> dict[str, Any]:
@@ -514,7 +524,8 @@ class BatchRun:
 
 
 class BatchManager:
-    """Create and track runs. Only one runs at a time, to stay gentle on sites."""
+    """Create and track runs. One runs at a time, to stay gentle on sites and on the
+    computer; runs started while another is going wait in a queue and start in order."""
 
     def __init__(self, runners: dict[str, Callable[[str], dict[str, Any]]] | None = None,
                  retry_wait: float = RETRY_WAIT_SECONDS) -> None:
@@ -522,6 +533,7 @@ class BatchManager:
         self.runners = runners
         self.retry_wait = retry_wait
         self.runs: dict[str, BatchRun] = {}
+        self.queue: list[str] = []
         self.lock = threading.Lock()
 
     def get(self, run_id: str) -> BatchRun:
@@ -532,10 +544,37 @@ class BatchManager:
         self.runs[run_id] = run
         return run
 
-    def _assert_idle(self) -> None:
+    def _active(self) -> BatchRun | None:
+        """The run that is going now, if any."""
         for run in self.runs.values():
             if run.thread and run.thread.is_alive():
-                raise RuntimeError(f"Run {run.run_id} is still going. Stop it or wait.")
+                return run
+        return None
+
+    def _launch_or_queue(self, run: BatchRun) -> None:
+        """Start the run now, or queue it behind the active one. Call with self.lock held."""
+        active = self._active()
+        if active is None and not self.queue:
+            run.start(self.runners, self.retry_wait, on_done=self._start_next)
+            return
+        if run.run_id not in self.queue:
+            self.queue.append(run.run_id)
+        run.state = "queued"
+        busy = active.status() if active else None
+        run.detail = (f"Waiting for {busy['run_id']} to finish ({busy['pages_done']} of "
+                      f"{busy['pages_total']} pages done). It starts on its own after that."
+                      if busy else "Waiting for the audits ahead of it to finish.")
+
+    def _start_next(self) -> None:
+        """Start the next queued run, if any (called when a run ends)."""
+        with self.lock:
+            while self.queue:
+                run = self.runs.get(self.queue.pop(0))
+                if run is not None and run.state == "queued":
+                    run.start(self.runners, self.retry_wait, on_done=self._start_next)
+                    break
+            for run_id in self.queue:  # refresh the waiting messages
+                self._launch_or_queue(self.runs[run_id])
 
     def create(self, urls: list[str], tools: list[str], delay_seconds: float,
                sampled_per_template: int, check_pdfs: bool = True) -> dict[str, Any]:
@@ -555,7 +594,6 @@ class BatchManager:
         if sampled_per_template < 0:
             raise ValueError("sampled_tools_per_template must be 0 (all pages) or more.")
         with self.lock:
-            self._assert_idle()
             host = urllib.parse.urlsplit((clean or pdf_urls)[0]).hostname or "site"
             stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
             run = BatchRun(f"{host.lower()}-{stamp}")
@@ -565,7 +603,7 @@ class BatchManager:
                       "check_pdfs": bool(check_pdfs), "pdf_urls": pdf_urls}
             (run.dir / "config.json").write_text(json.dumps(config, indent=2), encoding="utf-8")
             self.runs[run.run_id] = run
-            run.start(self.runners, self.retry_wait)
+            self._launch_or_queue(run)
         plan = plan_tools(clean, tools, sampled_per_template)
         return {**run.status(), "planned_requests": {
             t: sum(t in chosen for chosen in plan.values()) for t in tools}}
@@ -573,19 +611,25 @@ class BatchManager:
     def resume(self, run_id: str, delay_seconds: float | None = None) -> dict[str, Any]:
         """Continue a stopped, paused or interrupted run, skipping saved pages."""
         with self.lock:
-            self._assert_idle()
             run = self.get(run_id)
+            if run.thread and run.thread.is_alive():
+                return run.status()  # already going
             if delay_seconds is not None:
                 config = run.config()
                 config["delay_seconds"] = max(MIN_DELAY_SECONDS, delay_seconds)
                 (run.dir / "config.json").write_text(json.dumps(config, indent=2),
                                                      encoding="utf-8")
-            run.start(self.runners, self.retry_wait)
+            self._launch_or_queue(run)
         return run.status()
 
     def stop(self, run_id: str) -> dict[str, Any]:
-        """Ask a run to stop after its current page."""
+        """Ask a run to stop after its current page (or take it out of the queue)."""
         run = self.get(run_id)
+        with self.lock:
+            if run_id in self.queue:
+                self.queue.remove(run_id)
+                run.state, run.detail = "stopped", "Removed from the queue before it started."
+                return run.status()
         run.stop_event.set()
         if run.thread:
             run.thread.join(timeout=1)

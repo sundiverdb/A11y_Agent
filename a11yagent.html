@@ -831,6 +831,7 @@
         pdfNote: 'veraPDF checks only what a machine can check. Reading order, alt text quality and table structure still need a manual check with a screen reader. WCAG numbers are approximate.',
         pdfDone: 'PDF check complete. Results are below.', pdfFailedStatus: 'PDF check failed. See the message below.',
         checkingPdfs: (d, n) => `Pages done. Checking PDFs: ${d} of ${n}.`,
+        queued: 'Waiting for another site audit to finish. This one starts on its own after that.',
         docs: 'PDF documents', docsSummary: (c, f, n) => `Checked ${c} PDF${c === 1 ? '' : 's'}: ${f} failed automated checks` + (n ? `, ${n} could not be checked.` : '.'),
         thDocument: 'Document', thResult: 'Result', thFoundOn: 'Linked from', thRules: 'Failed rules', thDocs: 'PDFs',
         docResult: { 'passed automated checks': 'Passed automated checks', failed: 'Failed', 'not checked': 'Not checked' },
@@ -909,6 +910,7 @@
         pdfNote: 'veraPDF ne vérifie que ce qu’une machine peut vérifier. L’ordre de lecture, la qualité des textes de remplacement et la structure des tableaux demandent un contrôle manuel avec un lecteur d’écran. Les numéros WCAG sont approximatifs.',
         pdfDone: 'Vérification du PDF terminée. Les résultats sont ci-dessous.', pdfFailedStatus: 'La vérification du PDF a échoué. Voir le message ci-dessous.',
         checkingPdfs: (d, n) => `Pages terminées. Vérification des PDF${NB}: ${d} sur ${n}.`,
+        queued: 'En attente de la fin d’un autre audit de site. Celui-ci démarrera ensuite tout seul.',
         docs: 'Documents PDF', docsSummary: (c, f, n) => `${c} PDF vérifié${c > 1 ? 's' : ''}${NB}: ${f} en échec aux vérifications automatiques` + (n ? `, ${n} non vérifiable${n > 1 ? 's' : ''}.` : '.'),
         thDocument: 'Document', thResult: 'Résultat', thFoundOn: 'Lien depuis', thRules: 'Règles en échec', thDocs: 'PDF',
         docResult: { 'passed automated checks': 'Conforme aux vérifications automatiques', failed: 'En échec', 'not checked': 'Non vérifié' },
@@ -1319,6 +1321,7 @@
       try {
         const st = await api(`/batch/${encodeURIComponent(siteRunId)}`);
         showProgress(st);
+        if (st.state === 'queued') { siteText.textContent = t('queued'); return; }
         if (st.state !== 'running') {
           const id = siteRunId;
           finishSiteRun();

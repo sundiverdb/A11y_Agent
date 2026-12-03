@@ -66,6 +66,9 @@ async def start_batch_audit(
     Axe runs on every page. WAVE and Lighthouse run on the first
     sampled_tools_per_template pages of each template; use 0 to run them on all pages.
     The result's planned_requests shows how many requests each tool will make.
+    Only one audit runs at a time. If another is going, this one is queued (state
+    "queued", with a message saying what it waits for) and starts on its own afterwards;
+    start several sites in a row and they run one after another.
     With check_pdfs, PDFs linked from the pages (found by axe) and PDFs in the list are
     checked with veraPDF after the pages; the report then has a "documents" section.
     """

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import sys
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -219,3 +220,30 @@ def test_pdf_checks_can_be_turned_off() -> None:
     run = manager.get(started["run_id"])
     wait(run)
     assert calls == [] and "documents" not in run.report() and "pdfs_found" not in run.status()
+
+
+def test_second_site_waits_in_queue_then_runs() -> None:
+    """A run started while another is going is queued, says why, and starts on its own."""
+    gate = threading.Event()
+
+    def slow_axe(url: str) -> dict[str, Any]:
+        if "first" in url:
+            gate.wait(5)
+        return axe_ok(url)
+
+    manager = batch.BatchManager(runners={"axe": slow_axe})
+    first = manager.create(["https://first.test/a", "https://first.test/b"], ["axe"], 0, 1,
+                           check_pdfs=False)
+    second = manager.create(["https://second.test/a"], ["axe"], 0, 1, check_pdfs=False)
+    third = manager.create(["https://third.test/a"], ["axe"], 0, 1, check_pdfs=False)
+    assert second["state"] == "queued" and first["run_id"] in second["message"]
+    assert third["state"] == "queued"
+    manager.stop(third["run_id"])  # taking one out of the queue
+    gate.set()
+    wait(manager.get(first["run_id"]))
+    deadline = time.time() + 5
+    run2 = manager.get(second["run_id"])
+    while time.time() < deadline and run2.status()["state"] != "finished":
+        time.sleep(0.02)
+    assert run2.status()["state"] == "finished"
+    assert manager.get(third["run_id"]).status()["state"] == "stopped"
