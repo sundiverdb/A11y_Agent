@@ -154,3 +154,35 @@ def test_serves_the_page(server: str) -> None:
         body = resp.read().decode()
         assert resp.headers["Content-Type"].startswith("text/html")
     assert "<title" in body and "a11yagent-lang" in body
+
+
+def test_csv_download_and_reveal(server: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    code, started = call(server, "/batch", {"urls": PAGES[:2], "tools": ["axe"], "delay_seconds": 0})
+    run_id = started["run_id"]
+    deadline = time.time() + 10
+    while time.time() < deadline and call(server, f"/batch/{run_id}")[1]["state"] == "running":
+        time.sleep(0.05)
+    call(server, f"/batch/{run_id}/report")
+    with urllib.request.urlopen(f"{server}/batch/{run_id}/files/issues.csv", timeout=10) as resp:
+        assert 'filename="shop.test-issues.csv"' in resp.headers["Content-Disposition"]
+        assert b"color-contrast" in resp.read()
+    with pytest.raises(urllib.error.HTTPError) as err:
+        urllib.request.urlopen(f"{server}/batch/{run_id}/files/config.json", timeout=10)
+    assert err.value.code == 404
+    opened = []
+    monkeypatch.setattr(audit_server, "reveal_folder", lambda folder: opened.append(folder) or {})
+    code, _ = call(server, f"/batch/{run_id}/reveal", {})
+    assert code == 200 and opened and opened[0].name == run_id
+
+
+def test_report_shows_wave_balance(server: str) -> None:
+    from wave_credits import record
+
+    record({"statistics": {"creditsremaining": 987}}, "https://shop.test/")
+    code, started = call(server, "/batch", {"urls": PAGES[:1], "tools": ["axe", "wave"],
+                                            "delay_seconds": 0})
+    run_id = started["run_id"]
+    deadline = time.time() + 10
+    while time.time() < deadline and call(server, f"/batch/{run_id}")[1]["state"] == "running":
+        time.sleep(0.05)
+    assert call(server, f"/batch/{run_id}/report")[1]["wave_credits_remaining"] == 987

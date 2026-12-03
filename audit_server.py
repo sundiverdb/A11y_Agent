@@ -21,6 +21,9 @@ Endpoints:
     GET  /batch/<run_id>        Progress of a site audit.
     GET  /batch/<run_id>/report Summary of a site audit; also writes pages.csv and issues.csv.
     POST /batch/<run_id>/stop   Stop a site audit after its current page.
+    GET  /batch/<run_id>/files/<name>
+                                Download pages.csv, issues.csv or documents.csv.
+    POST /batch/<run_id>/reveal Open the run's results folder in Finder or File Explorer.
     GET  /credits               Last known WAVE credit balance (free; no WAVE request).
     GET  /                      The a11yagent.html page itself, so it works in every browser
                                 (Safari blocks pages opened from a file from calling this server).
@@ -46,7 +49,8 @@ HOST = "127.0.0.1"
 PORT = 5001
 MAX_BODY_BYTES = 1_000_000
 MAX_PDF_UPLOAD_BYTES = 100_000_000
-_RUN_PATH = re.compile(r"^/batch/([^/]+)(/report|/stop)?$")
+_RUN_PATH = re.compile(r"^/batch/([^/]+)(/report|/stop|/reveal)?$")
+_FILE_PATH = re.compile(r"^/batch/([^/]+)/files/(pages|issues|documents)\.csv$")
 
 manager = BatchManager()
 
@@ -68,6 +72,29 @@ def _audit_one(url: str, tools: list[str]) -> dict:
         from auditors.wave_runner import run_wave
         results["wave"] = run_wave(url)
     return results
+
+
+def with_wave_credits(report: dict) -> dict:
+    """Add the WAVE balance saved from the last WAVE request, when the run used WAVE."""
+    if "wave" in (report.get("tools") or []):
+        state = wave_credits.load()
+        if state and state.get("credits_remaining") is not None:
+            report["wave_credits_remaining"] = state["credits_remaining"]
+    return report
+
+
+def reveal_folder(folder) -> dict:  # noqa: ANN001
+    """Open a results folder in Finder, File Explorer or the Linux file manager."""
+    import os
+    import subprocess
+
+    if sys.platform == "darwin":
+        subprocess.Popen(["open", str(folder)])
+    elif os.name == "nt":
+        os.startfile(str(folder))  # noqa: S606 - our own runs folder
+    else:
+        subprocess.Popen(["xdg-open", str(folder)])
+    return {"opened": str(folder)}
 
 
 def check_one_pdf(payload: dict) -> dict:
@@ -120,11 +147,15 @@ class AuditHandler(BaseHTTPRequestHandler):
         if path.path == "/credits":
             self._respond(200, wave_credits.load() or {"credits_remaining": None})
             return
+        file_match = _FILE_PATH.match(path.path)
+        if file_match:
+            self._send_csv(file_match[1], file_match[2])
+            return
         match = _RUN_PATH.match(path.path)
-        if match and match[2] != "/stop":
+        if match and match[2] not in ("/stop", "/reveal"):
             top = parse_qs(path.query).get("top", ["20"])[0]
-            self._run_action(lambda: (manager.get(match[1]).report(int(top)) if match[2]
-                                      else manager.get(match[1]).status()))
+            self._run_action(lambda: (with_wave_credits(manager.get(match[1]).report(int(top)))
+                                      if match[2] else manager.get(match[1]).status()))
             return
         self._respond(404, {"error": "Not found."})
 
@@ -135,6 +166,9 @@ class AuditHandler(BaseHTTPRequestHandler):
         match = _RUN_PATH.match(path)
         if match and match[2] == "/stop":
             self._run_action(lambda: manager.stop(match[1]))
+            return
+        if match and match[2] == "/reveal":
+            self._run_action(lambda: reveal_folder(manager.get(match[1]).dir))
             return
         if path == "/pdf/upload":
             self._upload_pdf()
@@ -157,6 +191,25 @@ class AuditHandler(BaseHTTPRequestHandler):
             return
         self._run_action(lambda: _audit_one(validate_url(url),
                                             validate_tools(payload.get("tools") or ["axe"])))
+
+    def _send_csv(self, run_id: str, name: str) -> None:
+        try:
+            run = manager.get(run_id)
+        except ValueError as exc:
+            self._respond(404, {"error": str(exc)})
+            return
+        path = run.dir / f"{name}.csv"
+        if not path.exists():
+            self._respond(404, {"error": f"{name}.csv isn't there yet."})
+            return
+        body = path.read_bytes()
+        site = run_id.rsplit("-", 2)[0]
+        self._send_cors(200)
+        self.send_header("Content-Type", "text/csv; charset=utf-8")
+        self.send_header("Content-Disposition", f'attachment; filename="{site}-{name}.csv"')
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def _send_page(self) -> None:
         body = PAGE.read_bytes()

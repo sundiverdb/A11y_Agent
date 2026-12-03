@@ -126,8 +126,16 @@ def get_batch_status(run_id: str) -> dict[str, Any]:
 
 @server.tool()
 def get_batch_report(run_id: str, top_issues: int = 20) -> dict[str, Any]:
-    """Summarize results by template and issue, and write pages.csv and issues.csv."""
-    return manager.get(run_id).report(top_issues)
+    """Summarize results by template and issue, and write pages.csv and issues.csv.
+
+    When the run used WAVE, wave_credits_remaining is the balance after its last WAVE request.
+    """
+    report = manager.get(run_id).report(top_issues)
+    if "wave" in report.get("tools", []):
+        state = wave_credits.load()
+        if state and state.get("credits_remaining") is not None:
+            report["wave_credits_remaining"] = state["credits_remaining"]
+    return report
 
 
 @server.tool()
