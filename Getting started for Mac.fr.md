@@ -140,13 +140,20 @@ Vous n'aurez à le faire qu'une fois.
 
 1. Choisissez **Français** ou **English** en haut de la page. L'agent retient votre choix.
 2. Sous **Que voulez-vous auditer ?**, choisissez :
-   - **Une page** pour vérifier une seule adresse, ou
-   - **Un site entier** pour vérifier chaque page du plan du site (sitemap). La page explique où le trouver.
+   - **Une page** pour vérifier une seule adresse,
+   - **Un site entier** pour vérifier chaque page du plan du site (sitemap). La page explique où le trouver, ou
+   - **Un PDF** pour vérifier l'adresse d'un fichier PDF (nécessite l'installation **vérifier les PDF** ci-dessus).
 3. Saisissez ou collez l'adresse.
 4. Cochez les outils à utiliser. Si vous avez sauté les étapes 5 ou 6, décochez **WAVE API** ou **Lighthouse**.
-5. Choisissez **Auditer la page** ou **Auditer le site**.
+5. Choisissez **Auditer la page**, **Auditer le site** ou **Vérifier le PDF**. (Les cases des outils sont masquées pour un PDF.)
 
 Les résultats s'affichent en dessous. **Exporter en PDF** les enregistre sous forme de rapport.
+
+**Les PDF de vos pages :** après l'audit d'une page, les PDF liés depuis cette page sont listés avec un bouton
+**Vérifier ce PDF**. L'audit d'un site entier vérifie de lui-même les PDF liés une fois les pages terminées, sauf
+si vous décochez **Vérifier aussi les PDF liés depuis les pages**. Les résultats PDF ne couvrent que ce qu'une
+machine peut vérifier ; l'ordre de lecture, les textes de remplacement et les tableaux demandent un contrôle
+avec un lecteur d'écran.
 
 L'audit d'un site entier prend du temps : environ une minute par page avec les trois outils, moins avec axe
 seul. Vous pouvez continuer à travailler pendant ce temps, ou choisir **Arrêter l'audit** pour l'interrompre.

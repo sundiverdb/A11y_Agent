@@ -138,13 +138,19 @@ You only have to do this once.
 
 1. Choose **English** or **Français** at the top. The agent remembers your choice.
 2. Under **What to audit**, choose:
-   - **One page** to check a single web address, or
-   - **A whole site** to check every page in the site's sitemap. The page explains where to find the sitemap.
+   - **One page** to check a single web address,
+   - **A whole site** to check every page in the site's sitemap. The page explains where to find the sitemap, or
+   - **One PDF** to check a PDF file's address (needs the **check PDFs** setup above).
 3. Type or paste the address.
 4. Check the tools you want to use. If you skipped steps 5 or 6, uncheck **WAVE API** or **Lighthouse**.
-5. Select **Audit page** or **Audit site**.
+5. Select **Audit page**, **Audit site** or **Check PDF**. (The tool checkboxes are hidden for a PDF.)
 
 Results appear below. **Export PDF** saves them as a report.
+
+**PDFs on your pages:** after a one-page audit, any PDFs the page links to are listed with a **Check this PDF**
+button. A whole-site audit checks linked PDFs on its own after the pages are done, unless you uncheck
+**Also check PDFs the pages link to**. PDF results cover only what a machine can check; reading order, alt text
+and tables still need a check with a screen reader.
 
 A whole-site audit takes a while: about a minute per page with all three tools, and faster with axe alone. You can keep working while it runs,
 or select **Stop audit** to end it early. What was checked so far is kept.
