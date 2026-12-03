@@ -781,7 +781,7 @@
   <div aria-live="polite" aria-atomic="true" class="sr-only" id="status"></div>
 
   <script>
-    const SERVER    = 'http://127.0.0.1:5001';
+    const SERVER    = location.protocol.startsWith('http') ? location.origin : 'http://127.0.0.1:5001';
     const AUDIT_URL = `${SERVER}/audit`;
 
     // ── Language (English / Français) ───────────────
@@ -843,7 +843,7 @@
         readingSitemap: 'Reading the sitemap…', readingSitemapAt: u => `Reading the sitemap at ${u}`,
         auditingPages: (n, w) => `Auditing ${n} page${n === 1 ? '' : 's'}` + (w === undefined ? '.' : `, with WAVE on ${w} of them.`),
         warning: m => ` Warning: ${m}`,
-        noServer: u => `Could not reach the audit server at ${u}. Make sure audit_server.py is running: python3 audit_server.py`,
+        noServer: u => `Could not reach the agent at ${u}. Double-click Start A11y Agent in your A11y_Agent folder, keep its window open, and try again.`,
         siteNoStart: 'Site audit could not start. See the message below.',
         runningAudit: (tools, u) => `Running ${tools} audit on ${u}`,
         auditComplete: 'Audit complete. Review results below.', auditFailed: 'Audit failed. See error messages below.',
@@ -915,7 +915,7 @@
         readingSitemap: 'Lecture du plan du site…', readingSitemapAt: u => `Lecture du plan du site${NB}: ${u}`,
         auditingPages: (n, w) => `Audit de ${n} page${n > 1 ? 's' : ''}` + (w === undefined ? '.' : `, dont ${w} avec WAVE.`),
         warning: m => ` Attention${NB}: ${m}`,
-        noServer: u => `Impossible de joindre le serveur d’audit à ${u}. Vérifiez que audit_server.py est lancé${NB}: python3 audit_server.py`,
+        noServer: u => `Impossible de joindre l’agent à ${u}. Double-cliquez sur Start A11y Agent dans votre dossier A11y_Agent, gardez sa fenêtre ouverte, puis réessayez.`,
         siteNoStart: 'L’audit du site n’a pas pu démarrer. Voir le message ci-dessous.',
         runningAudit: (tools, u) => `Audit ${tools} en cours sur ${u}`,
         auditComplete: 'Audit terminé. Consultez les résultats ci-dessous.', auditFailed: 'L’audit a échoué. Voir les messages d’erreur ci-dessous.',

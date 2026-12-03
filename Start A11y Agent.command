@@ -4,7 +4,7 @@
 # Close this window (or press Ctrl-C) to stop the agent.
 
 cd "$(dirname "$0")" || exit 1
-PAGE="$PWD/a11yagent.html"
+PAGE="http://127.0.0.1:5001/"
 HEALTH="http://127.0.0.1:5001/health"
 
 pause_and_exit() { echo; read -r -p "Press Return to close this window." _; exit "${1:-1}"; }
@@ -50,14 +50,5 @@ else
   "$PY" setup_agent.py || pause_and_exit 1
 fi
 
-# Open the page as soon as the agent answers (up to 15 seconds).
-(
-  for _ in $(seq 1 30); do
-    if curl -s --max-time 1 "$HEALTH" >/dev/null 2>&1; then open "$PAGE"; exit 0; fi
-    sleep 0.5
-  done
-  echo "The agent didn't start. See the messages above."
-) &
-
 echo "Starting A11y Agent. Keep this window open while you use it; close it to stop the agent."
-exec .venv/bin/python audit_server.py
+exec .venv/bin/python audit_server.py --open

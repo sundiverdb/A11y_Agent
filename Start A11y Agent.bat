@@ -40,7 +40,7 @@ if errorlevel 1 (
 ".venv\Scripts\python.exe" -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5001/health', timeout=1)" >nul 2>&1
 if not errorlevel 1 (
   echo A11y Agent is already running. Opening the page.
-  start "" "%~dp0a11yagent.html"
+  start "" "http://127.0.0.1:5001/"
   exit /b 0
 )
 
@@ -48,8 +48,7 @@ echo.
 echo Starting A11y Agent.
 echo Keep this window open while you use it. Close it to stop the agent.
 echo.
-start "" "%~dp0a11yagent.html"
-".venv\Scripts\python.exe" audit_server.py
+".venv\Scripts\python.exe" audit_server.py --open
 echo.
 echo A11y Agent has stopped.
 pause

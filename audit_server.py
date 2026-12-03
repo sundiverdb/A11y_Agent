@@ -22,6 +22,8 @@ Endpoints:
     GET  /batch/<run_id>/report Summary of a site audit; also writes pages.csv and issues.csv.
     POST /batch/<run_id>/stop   Stop a site audit after its current page.
     GET  /credits               Last known WAVE credit balance (free; no WAVE request).
+    GET  /                      The a11yagent.html page itself, so it works in every browser
+                                (Safari blocks pages opened from a file from calling this server).
     GET  /health                {"status": "ok"}
 """
 
@@ -37,6 +39,9 @@ import wave_credits
 from batch import BatchManager, expand_sitemap, validate_tools, validate_url
 from origins import origin_allowed
 
+from pathlib import Path
+
+PAGE = Path(__file__).resolve().parent / "a11yagent.html"
 HOST = "127.0.0.1"
 PORT = 5001
 MAX_BODY_BYTES = 1_000_000
@@ -102,6 +107,13 @@ class AuditHandler(BaseHTTPRequestHandler):
         if not self._origin_ok():
             return
         path = urlsplit(self.path)
+        if path.path in ("/", "/a11yagent.html"):
+            self._send_page()
+            return
+        if path.path == "/favicon.ico":
+            self.send_response(204)
+            self.end_headers()
+            return
         if path.path == "/health":
             self._respond(200, {"status": "ok"})
             return
@@ -145,6 +157,15 @@ class AuditHandler(BaseHTTPRequestHandler):
             return
         self._run_action(lambda: _audit_one(validate_url(url),
                                             validate_tools(payload.get("tools") or ["axe"])))
+
+    def _send_page(self) -> None:
+        body = PAGE.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
 
     def _upload_pdf(self) -> None:
         from auditors.pdf_runner import check_pdf_bytes
@@ -214,8 +235,12 @@ class AuditHandler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     server = ThreadingHTTPServer((HOST, PORT), AuditHandler)
+    if "--open" in sys.argv:  # the server is listening now, so the page can load
+        import webbrowser
+
+        webbrowser.open(f"http://{HOST}:{PORT}/")
     print(f"Audit server listening on http://{HOST}:{PORT}")
-    print("Open a11yagent.html in your browser. Ctrl-C to stop.")
+    print(f"Open http://{HOST}:{PORT}/ in your browser. Ctrl-C to stop.")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

@@ -162,7 +162,7 @@ After adding an extra, close the agent's black window and start the agent again.
 |---|---|
 | "A11y Agent needs Python 3.11 or newer" | Do step 1, making sure **Add python.exe to PATH** is checked, then double-click the start file again. |
 | "Setup stopped before this step finished" | Usually a dropped internet connection. Double-click the start file again; it picks up where it left off. |
-| "Could not reach the audit server" | The agent's black window was closed. Double-click **Start A11y Agent.bat** again. |
+| "Could not reach the agent" | The agent's black window was closed. Double-click **Start A11y Agent.bat** again. |
 | "WAVE_API_KEY is not configured" | Add your key (see **WAVE** above), or uncheck **WAVE API**. |
 | "Lighthouse CLI not found" | Set up Lighthouse (above), or uncheck **Lighthouse**. |
 | "'npm' is not recognized" | Node.js isn't installed, or Command Prompt was opened before installing it. Install Node.js, then open a new Command Prompt. |

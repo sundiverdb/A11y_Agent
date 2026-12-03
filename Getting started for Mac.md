@@ -169,7 +169,7 @@ After adding an extra, close the agent's Terminal window and start the agent aga
 |---|---|
 | "A11y Agent needs Python 3.11 or newer" | Do step 1, then double-click the start file again. |
 | "Setup stopped before this step finished" | Usually a dropped internet connection. Double-click the start file again; it picks up where it left off. |
-| "Could not reach the audit server" | The agent's Terminal window was closed. Double-click **Start A11y Agent.command** again. |
+| "Could not reach the agent" | The agent's Terminal window was closed. Double-click **Start A11y Agent.command** again. |
 | Double-clicking the start file does nothing | Press **Command + Space**, type **Terminal**, press **Return**, then type `chmod +x ` (with a space at the end), drag **Start A11y Agent.command** into the window, and press **Return**. Try again. |
 | "WAVE_API_KEY is not configured" | Add your key (see **WAVE** above), or uncheck **WAVE API**. |
 | "Lighthouse CLI not found" | Set up Lighthouse (above), or uncheck **Lighthouse**. |

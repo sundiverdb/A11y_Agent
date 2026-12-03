@@ -147,3 +147,10 @@ def test_pdf_upload(server: str, monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(urllib.error.HTTPError) as err:
         urllib.request.urlopen(bad, timeout=10)
     assert err.value.code == 403
+
+
+def test_serves_the_page(server: str) -> None:
+    with urllib.request.urlopen(server + "/", timeout=10) as resp:
+        body = resp.read().decode()
+        assert resp.headers["Content-Type"].startswith("text/html")
+    assert "<title" in body and "a11yagent-lang" in body

@@ -175,7 +175,7 @@ Après avoir ajouté un complément, fermez la fenêtre noire de l'agent et rela
 |---|---|
 | « A11y Agent needs Python 3.11 or newer » | Faites l'étape 1 en cochant bien **Add python.exe to PATH**, puis double-cliquez de nouveau sur le fichier de lancement. |
 | « Setup stopped before this step finished » | En général, une coupure d'Internet. Double-cliquez de nouveau sur le fichier de lancement ; il reprend où il s'était arrêté. |
-| « Impossible de joindre le serveur d'audit » | La fenêtre noire de l'agent a été fermée. Double-cliquez de nouveau sur **Start A11y Agent.bat**. |
+| « Impossible de joindre l'agent » | La fenêtre noire de l'agent a été fermée. Double-cliquez de nouveau sur **Start A11y Agent.bat**. |
 | « WAVE_API_KEY is not configured » | Ajoutez votre clé (voir **WAVE** ci-dessus), ou décochez **WAVE API**. |
 | « Lighthouse CLI not found » | Installez Lighthouse (ci-dessus), ou décochez **Lighthouse**. |
 | « 'npm' n'est pas reconnu… » | Node.js n'est pas installé, ou l'invite de commandes a été ouverte avant de l'installer. Installez Node.js, puis ouvrez une nouvelle invite de commandes. |

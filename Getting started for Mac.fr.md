@@ -173,7 +173,7 @@ Après avoir ajouté un complément, fermez la fenêtre de Terminal de l'agent e
 |---|---|
 | « A11y Agent needs Python 3.11 or newer » | Faites l'étape 1, puis double-cliquez de nouveau sur le fichier de lancement. |
 | « Setup stopped before this step finished » | En général, une coupure d'Internet. Double-cliquez de nouveau sur le fichier de lancement ; il reprend où il s'était arrêté. |
-| « Impossible de joindre le serveur d'audit » | La fenêtre de Terminal de l'agent a été fermée. Double-cliquez de nouveau sur **Start A11y Agent.command**. |
+| « Impossible de joindre l'agent » | La fenêtre de Terminal de l'agent a été fermée. Double-cliquez de nouveau sur **Start A11y Agent.command**. |
 | Double-cliquer sur le fichier de lancement ne fait rien | Appuyez sur **Commande + Espace**, tapez **Terminal**, appuyez sur **Retour**, puis tapez `chmod +x ` (avec une espace à la fin), faites glisser **Start A11y Agent.command** dans la fenêtre et appuyez sur **Retour**. Réessayez. |
 | « WAVE_API_KEY is not configured » | Ajoutez votre clé (voir **WAVE** ci-dessus), ou décochez **WAVE API**. |
 | « Lighthouse CLI not found » | Installez Lighthouse (ci-dessus), ou décochez **Lighthouse**. |
