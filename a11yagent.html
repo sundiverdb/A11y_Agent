@@ -442,6 +442,50 @@
     .site-table code { white-space: nowrap; }
     .results-error { white-space: pre-line; }
 
+    /* Report: summary, then one table per finding */
+    #report-view[hidden], #tool-details-heading[hidden] { display: none; }
+    .report-heading { font-size: 1rem; font-weight: 700; color: #111827; margin: 18px 0 10px; }
+    .summary-table, .finding-table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
+    .summary-table th, .summary-table td { border: 1px solid #d1d5db; padding: 8px 10px; text-align: left; vertical-align: top; }
+    .summary-table thead th, .finding-table thead th { background: #1e2235; color: #fff; font-weight: 700; }
+    .summary-table tbody th { width: 28%; font-weight: 700; color: #111827; }
+    .sev-intro { font-size: 0.8125rem; color: #374151; margin: 14px 0 6px; }
+    .sev-counts { display: flex; gap: 8px; flex-wrap: wrap; }
+    .sev-count { flex: 1 1 90px; border: 1px solid #d1d5db; border-radius: 6px; padding: 8px; text-align: center; }
+    .sev-num { display: block; font-size: 1.375rem; font-weight: 700; }
+    .sev-label { font-size: 0.75rem; color: #374151; }
+    .sev--critical .sev-num { color: #991b1b; } .sev--high .sev-num { color: #9a3412; }
+    .sev--medium .sev-num { color: #854d0e; } .sev--low .sev-num { color: #1e40af; }
+    .finding { margin: 0 0 18px; }
+    .finding-table { border: 1px solid #374151; }
+    .finding-table thead th { text-align: left; padding: 10px 12px; font-size: 0.875rem; }
+    .finding-num { font-weight: 700; margin-right: 4px; }
+    .sev-badge { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 0.6875rem;
+      font-weight: 700; background: #fff; vertical-align: middle; }
+    .sev-badge.sev--critical { color: #991b1b; } .sev-badge.sev--high { color: #9a3412; }
+    .sev-badge.sev--medium { color: #854d0e; } .sev-badge.sev--low { color: #1e40af; }
+    .finding-table tbody th { width: 26%; text-align: left; font-weight: 700; color: #111827; }
+    .finding-table tbody th, .finding-table tbody td { border-top: 1px solid #374151; padding: 8px 12px; vertical-align: top; }
+    .finding-table tbody td { border-left: 1px solid #374151; color: #1f2937; line-height: 1.5; }
+    .finding-table tbody tr:nth-child(even) th, .finding-table tbody tr:nth-child(even) td { background: #f7f7f8; }
+    .finding-table td p { margin: 0 0 4px; } .finding-table td ul { margin: 2px 0 6px 18px; }
+    .finding-table code { font-size: 0.75rem; word-break: break-all; }
+    .evidence-img { display: block; max-width: 100%; max-height: 260px; border: 1px solid #d1d5db; margin-bottom: 6px; }
+    .evidence-code { margin: 0; padding: 8px; background: #f3f4f6; border-radius: 4px; white-space: pre-wrap;
+      word-break: break-all; font-size: 0.75rem; }
+    .muted, .more { color: #4b5563; font-size: 0.75rem; }
+    .tool-details-heading { font-size: 0.875rem; font-weight: 700; color: #374151; margin: 22px 0 4px;
+      padding-top: 12px; border-top: 2px solid #e5e7eb; }
+    @media print {
+      .tool-result, .tool-details-heading { display: none !important; }
+      .report-details { break-before: page; }
+      .finding { break-inside: avoid; }
+      .finding-table tbody tr { break-inside: avoid; }
+      .summary-table thead th, .finding-table thead th, .finding-table tbody tr:nth-child(even) th,
+      .finding-table tbody tr:nth-child(even) td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .sev-badge { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+
     .sr-only {
       position: absolute;
       width: 1px;
@@ -777,6 +821,9 @@
           <div id="site-report"></div>
         </div>
 
+        <div id="report-view" hidden></div>
+        <h3 class="tool-details-heading" id="tool-details-heading" data-i18n="toolDetails" hidden>Results from each tool</h3>
+
         <div id="results-axe" class="tool-result" hidden>
           <h3 class="tool-result-heading">axe-core</h3>
           <div id="results-axe-content"></div>
@@ -811,6 +858,28 @@
     const NB = ' ';  // no-break space before French : ; ? !
     const STR = {
       en: {
+        toolDetails: 'Results from each tool',
+        rep: {
+          summary: 'Summary', tool: 'Tool', whatFound: 'What it found',
+          axeFound: (n, e) => `${n} rule${n === 1 ? '' : 's'} failed, on ${e} element${e === 1 ? '' : 's'}`,
+          lhFound: (s, n) => `Accessibility score ${s ?? '–'} out of 100; ${n} audit${n === 1 ? '' : 's'} failed`,
+          waveFound: (e, c, a) => `${e} error${e === 1 ? '' : 's'}, ${c} contrast error${c === 1 ? '' : 's'}, ${a} alert${a === 1 ? '' : 's'} (alerts are not listed below)`,
+          findingsBySev: n => `${n} finding${n === 1 ? '' : 's'} by severity:`,
+          sev: { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' },
+          rubric: 'Severity: axe’s impact rating (critical, serious, moderate, minor) becomes Critical, High, Medium, Low. WAVE errors and contrast errors are rated High; audits only Lighthouse reports are rated Medium. Confirm each finding by hand before it goes to a client.',
+          details: n => `Detailed findings (${n})`, none: 'The automated tools reported no violations. Manual testing is still needed.',
+          findingCaption: n => `Finding ${n}`, level: 'Level',
+          f: { wcag: 'WCAG criterion', location: 'Location', description: 'Description', evidence: 'Evidence',
+               impact: 'User impact', severity: 'Severity', fix: 'Recommendation', foundBy: 'Found by' },
+          notMapped: 'Not mapped to a WCAG criterion by the tool.',
+          more: n => `and ${n} more element${n === 1 ? '' : 's'} with the same problem`,
+          shotAlt: title => `Screenshot of the element with the problem, outlined in red: ${title}`,
+          noEvidence: 'No code snippet: the tool didn’t return one.',
+          waveNoLocation: 'WAVE doesn’t report which element at this level. Open the page with the WAVE browser extension to see it.',
+          waveNoEvidence: 'WAVE reports counts only. Use the WAVE browser extension to see the elements.',
+          waveFix: 'Use the WAVE browser extension on this page to find each instance, then fix it as WAVE’s documentation describes.',
+          seeGuidance: 'See the guidance below for how to fix it.', guidance: 'How to fix this',
+        },
         docTitle: 'Usable Patterns — Accessibility Audit',
         logoLabel: 'Usable Patterns Accessibility Audit',
         desc: 'Choose one page, a whole site or a PDF, enter the address, pick the tools, then select <strong>Audit page</strong>, <strong>Audit site</strong> or <strong>Check PDF</strong>. The audit server (<code>audit_server.py</code>) must be running on port&nbsp;5001.',
@@ -890,6 +959,28 @@
         locale: 'en-US',
       },
       fr: {
+        toolDetails: 'Résultats de chaque outil',
+        rep: {
+          summary: 'Résumé', tool: 'Outil', whatFound: 'Ce qu’il a trouvé',
+          axeFound: (n, e) => `${n} règle${n > 1 ? 's' : ''} non respectée${n > 1 ? 's' : ''}, sur ${e} élément${e > 1 ? 's' : ''}`,
+          lhFound: (s, n) => `Score d’accessibilité ${s ?? '–'} sur 100${NB}; ${n} audit${n > 1 ? 's' : ''} en échec`,
+          waveFound: (e, c, a) => `${e} erreur${e > 1 ? 's' : ''}, ${c} erreur${c > 1 ? 's' : ''} de contraste, ${a} alerte${a > 1 ? 's' : ''} (les alertes ne sont pas détaillées ci-dessous)`,
+          findingsBySev: n => `${n} constat${n > 1 ? 's' : ''} par gravité${NB}:`,
+          sev: { critical: 'Critique', high: 'Élevée', medium: 'Moyenne', low: 'Faible' },
+          rubric: 'Gravité : l’impact donné par axe (critical, serious, moderate, minor) devient Critique, Élevée, Moyenne, Faible. Les erreurs et erreurs de contraste de WAVE sont classées Élevée ; les audits signalés seulement par Lighthouse sont classés Moyenne. Vérifiez chaque constat à la main avant de l’envoyer à un client.',
+          details: n => `Constats détaillés (${n})`, none: 'Les outils automatiques n’ont signalé aucune non-conformité. Des tests manuels restent nécessaires.',
+          findingCaption: n => `Constat ${n}`, level: 'Niveau',
+          f: { wcag: 'Critère WCAG', location: 'Emplacement', description: 'Description', evidence: 'Preuve',
+               impact: 'Impact sur les utilisateurs', severity: 'Gravité', fix: 'Recommandation', foundBy: 'Trouvé par' },
+          notMapped: 'Non associé à un critère WCAG par l’outil.',
+          more: n => `et ${n} autre${n > 1 ? 's' : ''} élément${n > 1 ? 's' : ''} avec le même problème`,
+          shotAlt: title => `Capture d’écran de l’élément en cause, entouré en rouge${NB}: ${title}`,
+          noEvidence: 'Pas d’extrait de code : l’outil n’en a pas fourni.',
+          waveNoLocation: 'À ce niveau de rapport, WAVE n’indique pas l’élément. Ouvrez la page avec l’extension de navigateur WAVE pour le voir.',
+          waveNoEvidence: 'WAVE ne donne que des nombres. Utilisez l’extension de navigateur WAVE pour voir les éléments.',
+          waveFix: 'Utilisez l’extension de navigateur WAVE sur cette page pour trouver chaque occurrence, puis corrigez-la comme l’explique la documentation de WAVE.',
+          seeGuidance: 'Voir les conseils ci-dessous pour la correction.', guidance: 'Comment corriger',
+        },
         docTitle: 'Usable Patterns — Audit d’accessibilité',
         logoLabel: 'Audit d’accessibilité Usable Patterns',
         desc: 'Choisissez une page, un site entier ou un PDF, saisissez l’adresse, sélectionnez les outils, puis choisissez <strong>Auditer la page</strong>, <strong>Auditer le site</strong> ou <strong>Vérifier le PDF</strong>. Le serveur d’audit (<code>audit_server.py</code>) doit être lancé sur le port&nbsp;5001.',
@@ -979,6 +1070,244 @@
       try { return localStorage.getItem('a11yagent-lang'); } catch { return null; }
     }
 
+
+    // ---------------------------------------------------------------
+    // Report: a summary of what each tool found, then one table per finding.
+    // ---------------------------------------------------------------
+    const WCAG_NAMES = {"1.1.1":["Non-text Content","A"],"1.3.1":["Info and Relationships","A"],"1.3.5":["Identify Input Purpose","AA"],"1.3.6":["Identify Purpose","AAA"],"2.4.2":["Page Titled","A"],"2.4.4":["Link Purpose (In Context)","A"],"2.4.9":["Link Purpose (Link Only)","AAA"],"3.1.1":["Language of Page","A"],"3.1.2":["Language of Parts","AA"],"4.1.1":["Parsing (Obsolete and removed)","Obsolete"],"4.1.2":["Name, Role, Value","A"],"4.1.3":["Status Messages","AA"],"1.2.1":["Audio-only and Video-only (Prerecorded)","A"],"1.2.2":["Captions (Prerecorded)","A"],"1.2.3":["Audio Description or Media Alternative (Prerecorded)","A"],"1.2.4":["Captions (Live)","AA"],"1.2.5":["Audio Description (Prerecorded)","AA"],"1.2.6":["Sign Language (Prerecorded)","AAA"],"1.2.7":["Extended Audio Description (Prerecorded)","AAA"],"1.2.8":["Media Alternative (Prerecorded)","AAA"],"1.2.9":["Audio-only (Live)","AAA"],"1.3.3":["Sensory Characteristics","A"],"1.3.4":["Orientation","AA"],"1.4.1":["Use of Color","A"],"1.4.3":["Contrast (Minimum)","AA"],"1.4.4":["Resize Text","AA"],"1.4.5":["Images of Text","AA"],"1.4.6":["Contrast (Enhanced)","AAA"],"1.4.7":["Low or No Background Audio","AAA"],"1.4.8":["Visual Presentation","AAA"],"1.4.9":["Images of Text (No Exception)","AAA"],"1.4.10":["Reflow","AA"],"1.4.11":["Non-text Contrast","AA"],"1.4.12":["Text Spacing","AA"],"2.3.1":["Three Flashes or Below Threshold","A"],"2.3.2":["Three Flashes","AAA"],"2.3.3":["Animation from Interactions","AAA"],"1.4.13":["Content on Hover or Focus","AA"],"2.1.1":["Keyboard","A"],"2.1.2":["No Keyboard Trap","A"],"2.1.3":["Keyboard (No Exception)","AAA"],"2.1.4":["Character Key Shortcuts","A"],"2.4.1":["Bypass Blocks","A"],"2.4.3":["Focus Order","A"],"2.4.6":["Headings and Labels","AA"],"2.4.7":["Focus Visible","AA"],"2.4.11":["Focus Not Obscured (Minimum)","AA"],"2.4.12":["Focus Not Obscured (Enhanced)","AAA"],"2.4.13":["Focus Appearance","AAA"],"3.2.1":["On Focus","A"],"3.2.2":["On Input","A"],"1.3.2":["Meaningful Sequence","A"],"2.4.5":["Multiple Ways","AA"],"2.4.8":["Location","AAA"],"2.4.10":["Section Headings","AAA"],"2.5.1":["Pointer Gestures","A"],"2.5.2":["Pointer Cancellation","A"],"2.5.3":["Label in Name","A"],"2.5.4":["Motion Actuation","A"],"2.5.5":["Target Size (Enhanced)","AAA"],"2.5.6":["Concurrent Input Mechanisms","AAA"],"2.5.7":["Dragging Movements","AA"],"2.5.8":["Target Size (Minimum)","AA"],"3.1.3":["Unusual Words","AAA"],"3.1.4":["Abbreviations","AAA"],"3.1.5":["Reading Level","AAA"],"3.1.6":["Pronunciation","AAA"],"3.2.3":["Consistent Navigation","AA"],"3.2.4":["Consistent Identification","AA"],"3.2.5":["Change on Request","AAA"],"3.2.6":["Consistent Help","A"],"1.4.2":["Audio Control","A"],"2.2.1":["Timing Adjustable","A"],"2.2.2":["Pause, Stop, Hide","A"],"2.2.3":["No Timing","AAA"],"2.2.4":["Interruptions","AAA"],"2.2.5":["Re-authenticating","AAA"],"2.2.6":["Timeouts","AAA"],"3.3.1":["Error Identification","A"],"3.3.2":["Labels or Instructions","A"],"3.3.3":["Error Suggestion","AA"],"3.3.4":["Error Prevention (Legal, Financial, Data)","AA"],"3.3.5":["Help","AAA"],"3.3.6":["Error Prevention (All)","AAA"],"3.3.7":["Redundant Entry","A"],"3.3.8":["Accessible Authentication (Minimum)","AA"],"3.3.9":["Accessible Authentication (Enhanced)","AAA"]};
+
+    // WAVE (report type 2) gives item ids and counts, not WCAG numbers: the usual mapping.
+    const WAVE_WCAG = {
+      alt_missing: '1.1.1', alt_link_missing: '1.1.1; 2.4.4', alt_spacer_missing: '1.1.1',
+      alt_input_missing: '1.1.1', alt_area_missing: '1.1.1', alt_map_missing: '1.1.1',
+      longdesc_invalid: '1.1.1', label_missing: '1.3.1; 3.3.2', label_empty: '1.3.1; 3.3.2',
+      label_multiple: '1.3.1', select_missing_label: '1.3.1; 3.3.2', title_invalid: '2.4.2',
+      language_missing: '3.1.1', meta_refresh: '2.2.1', heading_empty: '1.3.1; 2.4.6',
+      button_empty: '4.1.2', link_empty: '2.4.4', link_skip_broken: '2.4.1', th_empty: '1.3.1',
+      blink: '2.2.2', marquee: '2.2.2', aria_reference_broken: '1.3.1; 4.1.2',
+      aria_menu_broken: '4.1.2', contrast: '1.4.3',
+    };
+
+    const IMPACT = {
+      en: {
+        '1.1.1': 'People who are blind or use screen readers don’t get the information or purpose of this content, because there is no text alternative to read out.',
+        '1.2.2': 'People who are deaf or hard of hearing miss the spoken content.',
+        '1.3.1': 'Screen reader users can’t tell how content is organized (headings, lists, tables, form labels), so it is harder to understand and navigate.',
+        '1.3.5': 'People with cognitive or motor disabilities lose autofill help when filling in forms.',
+        '1.4.3': 'People with low vision or colour blindness, and anyone in bright light, may not be able to read this text.',
+        '1.4.4': 'People with low vision who zoom in may lose content or functionality.',
+        '1.4.10': 'People who zoom in or use small screens have to scroll in two directions to read.',
+        '1.4.11': 'People with low vision may not see the boundaries or state of controls and graphics.',
+        '1.4.12': 'People with dyslexia or low vision who adjust text spacing may lose content.',
+        '2.1.1': 'Keyboard and switch users, and many screen reader users, can’t reach or use this control.',
+        '2.2.1': 'People who need more time may be cut off before they finish.',
+        '2.2.2': 'Moving content distracts people with attention or cognitive disabilities and is hard to read for people with low vision.',
+        '2.4.1': 'Keyboard and screen reader users must move through every repeated link before reaching the main content.',
+        '2.4.2': 'Screen reader users, and anyone with several tabs open, can’t tell what the page is.',
+        '2.4.4': 'Screen reader users hear links out of context and can’t tell where they go.',
+        '2.4.6': 'Screen reader users who navigate by headings can’t tell what each section is about.',
+        '2.4.7': 'Keyboard users lose track of where they are on the page.',
+        '2.5.3': 'Speech recognition users can’t activate the control by saying the name they see.',
+        '2.5.8': 'People with tremors or limited dexterity may tap the wrong target.',
+        '3.1.1': 'Screen readers may read the page with the wrong pronunciation, making it hard to understand.',
+        '3.1.2': 'Screen readers may mispronounce passages in another language.',
+        '3.3.2': 'People don’t know what to enter, and screen reader users may not hear what a field is for.',
+        '4.1.2': 'Screen reader and voice control users can’t tell what this control is, what state it is in, or how to use it.',
+        p1: 'People who can’t see, hear or distinguish this content (for example screen reader or magnifier users) miss information.',
+        p2: 'People who use a keyboard, switch, voice control or screen reader may not be able to operate this part of the page.',
+        p3: 'People with cognitive, language or learning disabilities, and screen reader users, may find this content confusing.',
+        p4: 'Assistive technologies such as screen readers may not interpret this content correctly.',
+        none: 'Not mapped to a WCAG criterion by the tool; review the description to judge who is affected.',
+      },
+      fr: {
+        '1.1.1': 'Les personnes aveugles ou qui utilisent un lecteur d’écran n’ont pas l’information ni la fonction de ce contenu, faute d’alternative textuelle à lire.',
+        '1.2.2': 'Les personnes sourdes ou malentendantes manquent le contenu parlé.',
+        '1.3.1': 'Les utilisateurs de lecteur d’écran ne perçoivent pas l’organisation du contenu (titres, listes, tableaux, étiquettes de formulaire) : il est plus difficile à comprendre et à parcourir.',
+        '1.3.5': 'Les personnes ayant un handicap cognitif ou moteur perdent l’aide du remplissage automatique dans les formulaires.',
+        '1.4.3': 'Les personnes malvoyantes ou daltoniennes, et toute personne en pleine lumière, peuvent ne pas arriver à lire ce texte.',
+        '1.4.4': 'Les personnes malvoyantes qui agrandissent la page peuvent perdre du contenu ou des fonctions.',
+        '1.4.10': 'Les personnes qui zooment ou utilisent un petit écran doivent faire défiler dans deux directions pour lire.',
+        '1.4.11': 'Les personnes malvoyantes peuvent ne pas voir les contours ou l’état des commandes et des graphiques.',
+        '1.4.12': 'Les personnes dyslexiques ou malvoyantes qui ajustent l’espacement du texte peuvent perdre du contenu.',
+        '2.1.1': 'Les personnes qui naviguent au clavier ou avec un contacteur, et beaucoup d’utilisateurs de lecteur d’écran, ne peuvent pas atteindre ni utiliser cette commande.',
+        '2.2.1': 'Les personnes qui ont besoin de plus de temps peuvent être interrompues avant d’avoir fini.',
+        '2.2.2': 'Le contenu en mouvement distrait les personnes ayant un trouble de l’attention ou cognitif, et gêne la lecture des personnes malvoyantes.',
+        '2.4.1': 'Les utilisateurs du clavier et de lecteur d’écran doivent parcourir tous les liens répétés avant d’atteindre le contenu principal.',
+        '2.4.2': 'Les utilisateurs de lecteur d’écran, et toute personne avec plusieurs onglets ouverts, ne savent pas de quelle page il s’agit.',
+        '2.4.4': 'Les utilisateurs de lecteur d’écran entendent les liens hors contexte et ne savent pas où ils mènent.',
+        '2.4.6': 'Les utilisateurs de lecteur d’écran qui naviguent par titres ne savent pas de quoi parle chaque section.',
+        '2.4.7': 'Les personnes qui naviguent au clavier ne savent plus où elles se trouvent sur la page.',
+        '2.5.3': 'Les utilisateurs de la commande vocale ne peuvent pas activer la commande en prononçant le nom qu’ils voient.',
+        '2.5.8': 'Les personnes ayant des tremblements ou une dextérité réduite peuvent toucher la mauvaise cible.',
+        '3.1.1': 'Les lecteurs d’écran peuvent lire la page avec une mauvaise prononciation, ce qui la rend difficile à comprendre.',
+        '3.1.2': 'Les lecteurs d’écran peuvent mal prononcer des passages dans une autre langue.',
+        '3.3.2': 'Les personnes ne savent pas quoi saisir, et les utilisateurs de lecteur d’écran peuvent ne pas entendre à quoi sert le champ.',
+        '4.1.2': 'Les utilisateurs de lecteur d’écran et de commande vocale ne savent pas ce qu’est cette commande, dans quel état elle est, ni comment l’utiliser.',
+        p1: 'Les personnes qui ne peuvent pas voir, entendre ou distinguer ce contenu (par exemple avec un lecteur d’écran ou une loupe) manquent des informations.',
+        p2: 'Les personnes qui utilisent le clavier, un contacteur, la commande vocale ou un lecteur d’écran peuvent ne pas pouvoir utiliser cette partie de la page.',
+        p3: 'Les personnes ayant un handicap cognitif, de langage ou d’apprentissage, et les utilisateurs de lecteur d’écran, peuvent trouver ce contenu déroutant.',
+        p4: 'Les technologies d’assistance comme les lecteurs d’écran peuvent mal interpréter ce contenu.',
+        none: 'Non associé à un critère WCAG par l’outil ; lisez la description pour juger qui est concerné.',
+      },
+    };
+
+    const SEV_RANK = { critical: 0, high: 1, medium: 2, low: 3 };
+    const AXE_SEV = { critical: 'critical', serious: 'high', moderate: 'medium', minor: 'low' };
+    let lastAudit = null;
+
+    function impactFor(wcag) {
+      const table = IMPACT[LANG] || IMPACT.en;
+      for (const sc of wcag) if (table[sc]) return table[sc];
+      if (wcag.length) return table[`p${wcag[0].split('.')[0]}`] || table.none;
+      return table.none;
+    }
+
+    function mdText(md) {  // Lighthouse descriptions are Markdown: keep the text, return the link
+      let link = '';
+      const text = (md || '').replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, (m, label, url) => {
+        if (!link) link = url;
+        return label;
+      }).trim();
+      return { text, link };
+    }
+
+    function buildFindings(data, pageUrl) {
+      const out = [];
+      const axe = data.axe && !data.axe.error ? (data.axe.violations || []) : [];
+      const lh = data.lighthouse && !data.lighthouse.error ? (data.lighthouse.accessibility_failures || []) : [];
+      const axeIds = new Set(axe.map(v => v.id));
+      const lhIds = new Set(lh.map(f => f.id));
+      axe.forEach(v => out.push({
+        title: v.help || v.description, rule: v.id, wcag: v.wcag || [],
+        severity: AXE_SEV[v.impact] || 'low', description: v.description,
+        examples: v.examples || [], screenshot: v.screenshot, count: v.nodes,
+        fix: (v.examples && v.examples[0] && v.examples[0].failure_summary) || '',
+        link: v.help_url, tools: ['axe-core'].concat(lhIds.has(v.id) ? ['Lighthouse'] : []), page: pageUrl,
+      }));
+      lh.filter(f => !axeIds.has(f.id)).forEach(f => {
+        const d = mdText(f.description);
+        out.push({
+          title: f.title, rule: f.id, wcag: [], severity: 'medium', description: d.text,
+          examples: f.examples || [], count: (f.examples || []).length || null,
+          fix: (f.examples && f.examples[0] && f.examples[0].failure_summary) || '',
+          link: d.link, tools: ['Lighthouse'], page: pageUrl,
+        });
+      });
+      const wave = data.wave && !data.wave.error && data.wave.status && data.wave.status.success ? data.wave : null;
+      if (wave) {
+        ['error', 'contrast'].forEach(cat => {
+          Object.values((wave.categories[cat] || {}).items || {}).forEach(item => out.push({
+            title: item.description, rule: item.id,
+            wcag: (WAVE_WCAG[item.id] || '').split('; ').filter(Boolean), severity: 'high',
+            description: item.description, examples: [], count: item.count, fix: '',
+            link: 'https://wave.webaim.org/', tools: ['WAVE'], page: pageUrl, waveOnly: true,
+          }));
+        });
+      }
+      return out.sort((a, b) => (SEV_RANK[a.severity] - SEV_RANK[b.severity]) || ((b.count || 0) - (a.count || 0)));
+    }
+
+    function wcagCell(wcag) {
+      if (!wcag.length) return escHtml(t('rep').notMapped);
+      return wcag.map(sc => {
+        const [name, level] = WCAG_NAMES[sc] || ['', ''];
+        return `<span class="sc">${escHtml(sc)}${name ? ` ${escHtml(name)}` : ''}${level ? ` (${t('rep').level} ${escHtml(level)})` : ''}</span>`;
+      }).join('<br>');
+    }
+
+    function fixCell(f) {
+      const r = t('rep');
+      const lines = (f.fix || '').split('\n').map(s => s.trim()).filter(Boolean);
+      let html = '';
+      if (lines.length) {
+        const [head, ...items] = lines;
+        html = `<p>${escHtml(head)}</p>${items.length ? `<ul>${items.map(i => `<li>${escHtml(i)}</li>`).join('')}</ul>` : ''}`;
+      } else if (f.waveOnly) {
+        html = `<p>${escHtml(r.waveFix)}</p>`;
+      } else {
+        html = `<p>${escHtml(r.seeGuidance)}</p>`;
+      }
+      if (f.link) html += `<p><a href="${escHtml(f.link)}" target="_blank" rel="noopener noreferrer">${escHtml(r.guidance)} &#8599;</a></p>`;
+      return html;
+    }
+
+    function renderReport(data, pageUrl) {
+      lastAudit = { data, pageUrl };
+      const r = t('rep');
+      const el = document.getElementById('report-view');
+      const findings = buildFindings(data, pageUrl);
+      const rows = [];
+      if (data.axe) {
+        rows.push(['axe-core', data.axe.error ? escHtml(data.axe.error)
+          : escHtml(r.axeFound(data.axe.violation_count || 0,
+              (data.axe.violations || []).reduce((n, v) => n + (v.nodes || 0), 0)))]);
+      }
+      if (data.lighthouse) {
+        const lhd = data.lighthouse;
+        rows.push(['Lighthouse', lhd.error ? escHtml(lhd.error)
+          : escHtml(r.lhFound((lhd.scores || {}).accessibility, (lhd.accessibility_failures || []).length))]);
+      }
+      if (data.wave) {
+        const ok = data.wave.status && data.wave.status.success;
+        const c = ok ? data.wave.categories : {};
+        rows.push(['WAVE', !ok ? escHtml(data.wave.error || (data.wave.status && data.wave.status.error) || t('unknownError'))
+          : escHtml(r.waveFound((c.error || {}).count || 0, (c.contrast || {}).count || 0, (c.alert || {}).count || 0))]);
+      }
+      const bySev = { critical: 0, high: 0, medium: 0, low: 0 };
+      findings.forEach(f => { bySev[f.severity] += 1; });
+      const sevCells = Object.keys(bySev).map(k =>
+        `<div class="sev-count sev--${k}"><span class="sev-num">${bySev[k]}</span><span class="sev-label">${escHtml(r.sev[k])}</span></div>`).join('');
+
+      const details = findings.map((f, i) => {
+        const ex = f.examples[0];
+        const more = f.count && f.count > 1 ? `<p class="more">${escHtml(r.more(f.count - 1))}</p>` : '';
+        const location = `<a href="${escHtml(f.page)}" target="_blank" rel="noopener noreferrer">${escHtml(f.page)}</a>`
+          + (ex && ex.selector ? `<br><code>${escHtml(ex.selector)}</code>` : '')
+          + (f.waveOnly ? `<br><span class="muted">${escHtml(r.waveNoLocation)}</span>` : '') + more;
+        const evidence = (f.screenshot ? `<img class="evidence-img" src="${f.screenshot}" alt="${escHtml(r.shotAlt(f.title))}">` : '')
+          + (ex && ex.html ? `<pre class="evidence-code"><code>${escHtml(ex.html)}</code></pre>` : '')
+          || `<span class="muted">${escHtml(f.waveOnly ? r.waveNoEvidence : r.noEvidence)}</span>`;
+        return `
+          <article class="finding" aria-labelledby="finding-${i}">
+            <table class="finding-table">
+              <caption class="sr-only">${escHtml(r.findingCaption(i + 1))}</caption>
+              <thead><tr><th scope="col" id="finding-${i}" colspan="2">
+                <span class="finding-num">${i + 1}.</span> ${escHtml(f.title)}
+                <span class="sev-badge sev--${f.severity}">${escHtml(r.sev[f.severity])}</span>
+              </th></tr></thead>
+              <tbody>
+                <tr><th scope="row">${r.f.wcag}</th><td>${wcagCell(f.wcag)}</td></tr>
+                <tr><th scope="row">${r.f.location}</th><td>${location}</td></tr>
+                <tr><th scope="row">${r.f.description}</th><td>${escHtml(f.description)} <span class="muted">(<code>${escHtml(f.rule)}</code>)</span></td></tr>
+                <tr><th scope="row">${r.f.evidence}</th><td>${evidence}</td></tr>
+                <tr><th scope="row">${r.f.impact}</th><td>${escHtml(impactFor(f.wcag))}</td></tr>
+                <tr><th scope="row">${r.f.severity}</th><td>${escHtml(r.sev[f.severity])}</td></tr>
+                <tr><th scope="row">${r.f.fix}</th><td>${fixCell(f)}</td></tr>
+                <tr><th scope="row">${r.f.foundBy}</th><td>${escHtml(f.tools.join(', '))}</td></tr>
+              </tbody>
+            </table>
+          </article>`;
+      }).join('');
+
+      el.innerHTML = `
+        <div class="report-summary">
+          <h3 class="report-heading">${r.summary}</h3>
+          <table class="summary-table">
+            <thead><tr><th scope="col">${r.tool}</th><th scope="col">${r.whatFound}</th></tr></thead>
+            <tbody>${rows.map(([tool, text]) => `<tr><th scope="row">${tool}</th><td>${text}</td></tr>`).join('')}</tbody>
+          </table>
+          <p class="sev-intro">${escHtml(r.findingsBySev(findings.length))}</p>
+          <div class="sev-counts">${sevCells}</div>
+          <p class="site-note">${escHtml(r.rubric)}</p>
+        </div>
+        ${findings.length ? `<div class="report-details">
+          <h3 class="report-heading">${r.details(findings.length)}</h3>
+          ${details}
+        </div>` : `<p class="results-pass">&#10003; ${escHtml(r.none)}</p>`}`;
+      el.hidden = false;
+      document.getElementById('tool-details-heading').hidden = false;
+    }
+
     function setLang(lang) {
       LANG = STR[lang] ? lang : 'en';
       document.documentElement.lang = LANG;
@@ -992,6 +1321,7 @@
       try { localStorage.setItem('a11yagent-lang', LANG); } catch { /* storage may be unavailable */ }
       applyMode();
       cancelBtn.textContent = siteRunId ? t('stop') : t('cancel');
+      if (lastAudit && !document.getElementById('report-view').hidden) renderReport(lastAudit.data, lastAudit.pageUrl);
     }
 
 
@@ -1491,6 +1821,9 @@
         document.getElementById(`results-${tool}-content`).innerHTML = `<p class="loading">${t('running')}</p>`;
       });
       document.getElementById('results-pdf').hidden = true;
+      document.getElementById('report-view').hidden = true;
+      document.getElementById('tool-details-heading').hidden = true;
+      lastAudit = null;
 
       resultsSection.hidden = false;
       exportBtn.hidden = true;
@@ -1518,6 +1851,7 @@
         if (selectedTools.includes('axe')        && data.axe)        renderAxe(data.axe);
         if (selectedTools.includes('lighthouse') && data.lighthouse) renderLighthouse(data.lighthouse);
         if (selectedTools.includes('wave')       && data.wave)        renderWave(data.wave);
+        renderReport(data, targetUrl);
         status.textContent = t('auditComplete');
         exportBtn.hidden = false;
       } catch (err) {

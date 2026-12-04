@@ -60,7 +60,7 @@ def _audit_one(url: str, tools: list[str]) -> dict:
     if "axe" in tools:
         try:
             from auditors.axe_runner import run_axe
-            results["axe"] = run_axe(url)
+            results["axe"] = run_axe(url, screenshots=True)
         except ImportError:
             results["axe"] = {
                 "error": "playwright not installed — run: pip install playwright && playwright install chromium"

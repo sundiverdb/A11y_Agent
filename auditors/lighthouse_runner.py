@@ -9,6 +9,20 @@ import subprocess
 from typing import Any
 
 
+def _lh_examples(audit: dict) -> list[dict[str, str]]:
+    """The first few failing elements Lighthouse lists for an audit."""
+    out = []
+    for item in ((audit.get("details") or {}).get("items") or [])[:3]:
+        node = item.get("node") or {}
+        if not node:
+            continue
+        snippet = (node.get("snippet") or "").strip()
+        out.append({"selector": node.get("selector", ""),
+                    "html": snippet[:500] + ("…" if len(snippet) > 500 else ""),
+                    "failure_summary": (node.get("explanation") or "").strip()})
+    return out
+
+
 def run_lighthouse(url: str) -> dict[str, Any]:
     """Run lighthouse CLI and return category scores + failed a11y audits."""
     # Use the full path: on Windows the command is lighthouse.cmd, which can't be launched by name.
@@ -71,6 +85,7 @@ def run_lighthouse(url: str) -> dict[str, Any]:
             "title": audits[aid].get("title", ""),
             "description": audits[aid].get("description", ""),
             "score": audits[aid].get("score"),
+            "examples": _lh_examples(audits[aid]),
         }
         for aid in a11y_audit_ids
         if aid in audits
