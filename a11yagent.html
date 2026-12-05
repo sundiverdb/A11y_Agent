@@ -374,9 +374,14 @@
 
     input[type="file"].settings-input { padding: 7px 12px; font-size: 0.875rem; cursor: pointer; }
 
+    /* Same 200 × 48 box as the PDF header, so the preview matches the report.
+       object-fit keeps the logo's shape; it is never stretched. */
     .logo-preview {
-      max-height: 48px;
-      width: auto;
+      width: 200px;
+      height: 48px;
+      object-fit: contain;
+      object-position: left center;
+      background: #fff;
       border-radius: 4px;
       border: 1px solid #e5e7eb;
       padding: 4px;
@@ -572,7 +577,7 @@
         border-bottom: 1px solid #e5e7eb;
       }
 
-      .print-client-logo { max-height: 40px; width: auto; }
+      .print-client-logo { width: 200px; height: 48px; flex: 0 0 auto; object-fit: contain; object-position: right center; }
       .print-client-name { font-size: 1.125rem; font-weight: 700; color: #000; }
 
       .print-meta { font-size: 0.8125rem; color: #4b5563; line-height: 1.8; }
@@ -831,7 +836,7 @@
             </div>
             <div class="settings-group">
               <label class="settings-label" for="client-logo" data-i18n="clientLogo">Client Logo</label>
-              <span class="settings-hint" id="client-logo-hint" data-i18n="clientLogoHint">PNG, JPG, SVG, or WebP — shown in the PDF report header</span>
+              <span class="settings-hint" id="client-logo-hint" data-i18n="clientLogoHint">PNG, JPG, SVG or WebP. Works best as a wide logo with a transparent background, at least 400 × 100 px. It’s scaled to fit, never stretched.</span>
               <input
                 type="file"
                 id="client-logo"
@@ -1020,7 +1025,7 @@
         sampleAllHint: 'Uses WAVE credits for every page in the sitemap.',
         settingsSummary: 'Report Settings', settingsOptional: '(optional — for PDF cover info)',
         clientName: 'Client Company Name', clientLogo: 'Client Logo',
-        clientLogoHint: 'PNG, JPG, SVG, or WebP — shown in the PDF report header', logoPreviewAlt: 'Client logo preview',
+        clientLogoHint: 'PNG, JPG, SVG or WebP. Works best as a wide logo with a transparent background, at least 400 × 100 px. It’s scaled to fit, never stretched.', logoPreviewAlt: 'Client logo preview',
         export: 'Export PDF', cancel: 'Cancel', stop: 'Stop audit', auditPage: 'Audit page', auditSite: 'Audit site',
         auditing: 'Auditing…', running: 'Running…', printTitle: 'Accessibility Audit Report',
         results: 'Results', scanned: 'Scanned:', starting: 'Starting…',
@@ -1142,7 +1147,7 @@
         sampleAllHint: 'Utilise des crédits WAVE pour chaque page du plan du site.',
         settingsSummary: 'Paramètres du rapport', settingsOptional: '(facultatif — pour la page de garde du PDF)',
         clientName: 'Nom de l’entreprise cliente', clientLogo: 'Logo du client',
-        clientLogoHint: 'PNG, JPG, SVG ou WebP — affiché en en-tête du rapport PDF', logoPreviewAlt: 'Aperçu du logo du client',
+        clientLogoHint: 'PNG, JPG, SVG ou WebP. Idéalement un logo horizontal sur fond transparent, d’au moins 400 × 100 px. Il est mis à l’échelle, jamais déformé.', logoPreviewAlt: 'Aperçu du logo du client',
         export: 'Exporter en PDF', cancel: 'Annuler', stop: 'Arrêter l’audit', auditPage: 'Auditer la page', auditSite: 'Auditer le site',
         auditing: 'Audit en cours…', running: 'En cours…', printTitle: 'Rapport d’audit d’accessibilité',
         results: 'Résultats', scanned: `Analysé${NB}:`, starting: 'Démarrage…',
