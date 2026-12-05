@@ -111,12 +111,14 @@ def _wcag_criteria(tags: list[str]) -> list[str]:
     return found
 
 
-def run_axe(url: str, screenshots: bool = False) -> dict[str, Any]:
+def run_axe(url: str, screenshots: bool = False, easy_checks: bool = False) -> dict[str, Any]:
     """Navigate to url with headless Chromium, inject axe-core, return results.
 
     Each violation lists its first few failing elements (selector, HTML, fix summary).
     With screenshots, the first element of each violation is also photographed with a
     red outline (single-page audits only; site audits skip it to stay fast and small).
+    With easy_checks, the W3C WAI Easy Checks bookmarklets are run too, each on a fresh load
+    of the page, and photographed for manual review (see auditors/easy_checks.py).
     """
     try:
         from playwright.sync_api import sync_playwright
@@ -166,6 +168,10 @@ def run_axe(url: str, screenshots: bool = False) -> dict[str, Any]:
                         shot = _screenshot(page, first[0]["selector"]) if first else None
                         if shot:
                             pictures[v["id"]] = shot
+                easy: list[dict[str, Any]] | None = None
+                if easy_checks:
+                    from auditors.easy_checks import run_easy_checks
+                    easy = run_easy_checks(page, url)
             finally:
                 browser.close()
     except Exception as exc:  # noqa: BLE001
@@ -193,4 +199,5 @@ def run_axe(url: str, screenshots: bool = False) -> dict[str, Any]:
         "passes": len(raw.get("passes", [])),
         "incomplete": len(raw.get("incomplete", [])),
         "inapplicable": len(raw.get("inapplicable", [])),
+        **({"easy_checks": easy} if easy is not None else {}),
     }

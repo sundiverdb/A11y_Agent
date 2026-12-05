@@ -444,20 +444,32 @@
 
     /* Report: summary, then one table per finding */
     #report-view[hidden], #tool-details-heading[hidden] { display: none; }
+
+    .report-easy { margin-top: 8px; }
+    .ec-item { background: #fff; border: 1px solid #949494; border-radius: 6px; padding: 10px 12px; margin-bottom: 14px;
+      font-size: 0.8125rem; color: #1f2937; line-height: 1.5; }
+    .ec-title { font-size: 0.875rem; font-weight: 700; margin: 0 0 4px; color: #111827; }
+    .ec-item p { margin: 0 0 6px; }
+    .ec-img { display: block; max-width: 100%; max-height: 520px; object-fit: contain; object-position: top left;
+      border: 1px solid #949494; margin: 6px 0; }
+    .ec-credit { font-size: 0.75rem; color: #374151; margin-top: 6px; }
+    @media print { .report-easy { break-before: page; } .ec-item { break-inside: avoid; } }
     .report-heading { font-size: 1rem; font-weight: 700; color: #111827; margin: 18px 0 10px; }
     .summary-table, .finding-table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
-    .summary-table th, .summary-table td { border: 1px solid #d1d5db; padding: 8px 10px; text-align: left; vertical-align: top; }
+    #report-view { background: #fffff0; padding: 4px 14px 14px; border-radius: 6px; }
+    .summary-table th, .summary-table td { border: 1px solid #949494; padding: 8px 10px; text-align: left; vertical-align: top;
+      background: #fff; }
     .summary-table thead th, .finding-table thead th { background: #1e2235; color: #fff; font-weight: 700; }
     .summary-table tbody th { width: 28%; font-weight: 700; color: #111827; }
     .sev-intro { font-size: 0.8125rem; color: #374151; margin: 14px 0 6px; }
     .sev-counts { display: flex; gap: 8px; flex-wrap: wrap; }
-    .sev-count { flex: 1 1 90px; border: 1px solid #d1d5db; border-radius: 6px; padding: 8px; text-align: center; }
+    .sev-count { flex: 1 1 90px; border: 1px solid #949494; border-radius: 6px; padding: 8px; text-align: center; background: #fff; }
     .sev-num { display: block; font-size: 1.375rem; font-weight: 700; }
     .sev-label { font-size: 0.75rem; color: #374151; }
     .sev--critical .sev-num { color: #991b1b; } .sev--high .sev-num { color: #9a3412; }
     .sev--medium .sev-num { color: #854d0e; } .sev--low .sev-num { color: #1e40af; }
     .finding { margin: 0 0 18px; }
-    .finding-table { border: 1px solid #374151; }
+    .finding-table { border: 1px solid #949494; background: #fff; }
     .finding-table thead th { text-align: left; padding: 10px 12px; font-size: 0.875rem; }
     .finding-num { font-weight: 700; margin-right: 4px; }
     .sev-badge { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 0.6875rem;
@@ -465,12 +477,12 @@
     .sev-badge.sev--critical { color: #991b1b; } .sev-badge.sev--high { color: #9a3412; }
     .sev-badge.sev--medium { color: #854d0e; } .sev-badge.sev--low { color: #1e40af; }
     .finding-table tbody th { width: 26%; text-align: left; font-weight: 700; color: #111827; }
-    .finding-table tbody th, .finding-table tbody td { border-top: 1px solid #374151; padding: 8px 12px; vertical-align: top; }
-    .finding-table tbody td { border-left: 1px solid #374151; color: #1f2937; line-height: 1.5; }
-    .finding-table tbody tr:nth-child(even) th, .finding-table tbody tr:nth-child(even) td { background: #f7f7f8; }
+    .finding-table tbody th, .finding-table tbody td { border-top: 1px solid #949494; padding: 8px 12px; vertical-align: top;
+      background: #fff; }
+    .finding-table tbody td { border-left: 1px solid #949494; color: #1f2937; line-height: 1.5; }
     .finding-table td p { margin: 0 0 4px; } .finding-table td ul { margin: 2px 0 6px 18px; }
     .finding-table code { font-size: 0.75rem; word-break: break-all; }
-    .evidence-img { display: block; max-width: 100%; max-height: 260px; border: 1px solid #d1d5db; margin-bottom: 6px; }
+    .evidence-img { display: block; max-width: 100%; max-height: 260px; border: 1px solid #949494; margin-bottom: 6px; }
     .evidence-code { margin: 0; padding: 8px; background: #f3f4f6; border-radius: 4px; white-space: pre-wrap;
       word-break: break-all; font-size: 0.75rem; }
     .muted, .more { color: #4b5563; font-size: 0.75rem; }
@@ -481,8 +493,14 @@
       .report-details { break-before: page; }
       .finding { break-inside: avoid; }
       .finding-table tbody tr { break-inside: avoid; }
-      .summary-table thead th, .finding-table thead th, .finding-table tbody tr:nth-child(even) th,
-      .finding-table tbody tr:nth-child(even) td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      /* Ivory page with white table cells, and 8rem (128px) side margins */
+      @page { size: letter; margin: 0.5in 0; background: #fffff0; }
+      html, body, .dialog-backdrop, [role="dialog"], .results-section, #report-view {
+        background: #fffff0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .print-header, .results-section { padding-left: 8rem !important; padding-right: 8rem !important; }
+      #report-view { padding: 0; }
+      .summary-table th, .summary-table td, .finding-table, .finding-table th, .finding-table td, .sev-count,
+      .summary-table thead th, .finding-table thead th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .sev-badge { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     }
 
@@ -569,7 +587,72 @@
 
       .results-url { font-size: 0.875rem; }
     }
+
+    /* ── Report styling, after the Usable Patterns Figma frame ("Branding for 3 sites") ──
+       Hanken Grotesk for the title and severity tiles, IBM Plex Sans for everything else
+       (both SIL Open Font License; files in fonts/). */
+    @font-face { font-family: "Hanken Grotesk"; font-weight: 600; font-style: normal; font-display: swap;
+      src: url("fonts/hanken-grotesk-latin-600-normal.woff2") format("woff2"); }
+    @font-face { font-family: "Hanken Grotesk"; font-weight: 900; font-style: normal; font-display: swap;
+      src: url("fonts/hanken-grotesk-latin-900-normal.woff2") format("woff2"); }
+    @font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-style: normal; font-display: swap;
+      src: url("fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); }
+    @font-face { font-family: "IBM Plex Sans"; font-weight: 700; font-style: normal; font-display: swap;
+      src: url("fonts/ibm-plex-sans-latin-700-normal.woff2") format("woff2"); }
+    :root { --rep-bg: #faf9f6; --rep-head: #6b7079; --rep-line: #cfcfcf; --rep-text: #000;
+      --rep-crit: #c10000; --rep-high: #e6b100; --rep-med: #b4bac4; --rep-low: #d6dae1; --rep-ink: #161a20; --rep-radius: 4px; }
+    #report-view, .results-url, .print-meta { font-family: "IBM Plex Sans", -apple-system, "Segoe UI", Roboto, sans-serif; }
+    #report-view { background: var(--rep-bg); color: var(--rep-text); border-radius: var(--rep-radius); }
+    #report-view .report-heading, #report-view .sev-heading { font-family: inherit; font-size: 1rem; font-weight: 700;
+      color: var(--rep-text); margin: 20px 0 10px; }
+    #report-view .summary-table, #report-view .finding-table {
+      border-collapse: separate; border-spacing: 2px; border: none; background: transparent; margin-left: -2px; }
+    #report-view .summary-table th, #report-view .summary-table td,
+    #report-view .finding-table th, #report-view .finding-table td {
+      border: 1px solid var(--rep-line); border-radius: var(--rep-radius); background: #fff; padding: 14px; color: var(--rep-text); }
+    #report-view .summary-table thead th, #report-view .finding-table thead th {
+      background: var(--rep-head); border-color: var(--rep-head); color: #fff; padding: 6px 12px; font-weight: 700; }
+    #report-view .summary-table tbody th, #report-view .finding-table tbody th { font-weight: 700; width: 24%; }
+    #report-view .summary-table { font-size: 0.9375rem; }
+    /* Finding tables: the second style in the Figma frame, a tight square grid that holds up over
+       many rows, in the same grey and borders as the summary table */
+    #report-view .finding-table { border-spacing: 1px; margin-left: -1px; }
+    #report-view .finding-table th, #report-view .finding-table td { border-radius: 0; padding: 10px 12px; }
+    #report-view .finding-table tbody td { border-left: 1px solid var(--rep-line); }
+    #report-view .sev-badge { background: #fff; }
+    #report-view .sev-counts { justify-content: center; gap: 2px; flex-wrap: nowrap; }
+    #report-view .sev-count { flex: 1 1 0; max-width: 192px; min-width: 0; min-height: 85px; display: flex; flex-direction: column; justify-content: center;
+      border-radius: var(--rep-radius); border: 1px solid var(--rep-line); font-family: "Hanken Grotesk", "IBM Plex Sans", sans-serif;
+      font-weight: 900; font-size: 1.5rem; line-height: 1.5rem; color: var(--rep-ink); padding: 8px; }
+    #report-view .sev-count .sev-num, #report-view .sev-count .sev-label { font-size: inherit; font-weight: inherit; color: inherit; }
+    #report-view .sev-count.sev--critical { background: var(--rep-crit); color: #fff; }
+    #report-view .sev-count.sev--high { background: var(--rep-high); }
+    #report-view .sev-count.sev--medium { background: var(--rep-med); }
+    #report-view .sev-count.sev--low { background: var(--rep-low); border-color: var(--rep-low); }
+    #report-view .ec-item { border-color: var(--rep-line); border-radius: var(--rep-radius); }
+    /* On screen, give the report room: the form window widens once a report is showing */
+    [role="dialog"].has-report { max-width: min(70rem, 100%); }
+    [role="dialog"].has-report .results-section { padding-left: clamp(1.5rem, 4vw, 3rem); padding-right: clamp(1.5rem, 4vw, 3rem); }
+    [role="dialog"].has-report #report-view { padding: 0.25rem 1.5rem 1.5rem; margin: 0 -1.5rem; }
+    @media print {
+      @page { size: letter; margin: 0.45in 0; background: #faf9f6; }
+      html, body, .dialog-backdrop, [role="dialog"], .results-section, #report-view {
+        background: var(--rep-bg) !important; }
+      .print-header, .results-section { padding-left: 3rem !important; padding-right: 3rem !important; }
+      [role="dialog"].has-report #report-view { margin: 0; padding: 0; }
+      .print-header { border-bottom: 5px solid #ff5500; margin: 0 0 28px; padding-top: 4px; padding-bottom: 14px; align-items: center; }
+      .print-header svg { height: 54px; }
+      .print-meta { color: var(--rep-text); font-size: 1rem; line-height: 1.35; }
+      .print-meta strong { font-family: "Hanken Grotesk", "IBM Plex Sans", sans-serif; font-weight: 600; font-size: 1.5rem;
+        margin-bottom: 2px; color: var(--rep-text); }
+      .print-meta span { display: block; }
+      .results-url { font-size: 1rem; color: var(--rep-text); }
+      .results-url strong { color: var(--rep-text); }
+      #report-view { border-radius: 0; padding: 0; }
+      #report-view .sev-count { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
   </style>
+  <style id="page-footer" media="print"></style>
 </head>
 <body>
 
@@ -860,11 +943,12 @@
       en: {
         toolDetails: 'Results from each tool',
         rep: {
+          footer: site => `Accessibility audit · ${site}`, pageOf: ['Page ', ' of '],
           summary: 'Summary', tool: 'Tool', whatFound: 'What it found',
           axeFound: (n, e) => `${n} rule${n === 1 ? '' : 's'} failed, on ${e} element${e === 1 ? '' : 's'}`,
           lhFound: (s, n) => `Accessibility score ${s ?? '–'} out of 100; ${n} audit${n === 1 ? '' : 's'} failed`,
           waveFound: (e, c, a) => `${e} error${e === 1 ? '' : 's'}, ${c} contrast error${c === 1 ? '' : 's'}, ${a} alert${a === 1 ? '' : 's'} (alerts are not listed below)`,
-          findingsBySev: n => `${n} finding${n === 1 ? '' : 's'} by severity:`,
+          findingsBySev: n => `${n} finding${n === 1 ? '' : 's'} by severity`,
           sev: { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' },
           rubric: 'Severity: axe’s impact rating (critical, serious, moderate, minor) becomes Critical, High, Medium, Low. WAVE errors and contrast errors are rated High; audits only Lighthouse reports are rated Medium. Confirm each finding by hand before it goes to a client.',
           details: n => `Detailed findings (${n})`, none: 'The automated tools reported no violations. Manual testing is still needed.',
@@ -879,6 +963,26 @@
           waveNoEvidence: 'WAVE reports counts only. Use the WAVE browser extension to see the elements.',
           waveFix: 'Use the WAVE browser extension on this page to find each instance, then fix it as WAVE’s documentation describes.',
           seeGuidance: 'See the guidance below for how to fix it.', guidance: 'How to fix this',
+
+          ec: {
+            heading: 'Easy Checks (for manual review)',
+            intro: 'These are the W3C WAI Easy Checks, run on this page. Each picture shows the page as the check displays it. They need a person to judge, so they are not counted as findings above.',
+            credit: 'Easy Checks and their bookmarklets are by the W3C Web Accessibility Initiative (WAI): Easy Checks – A First Review of Web Accessibility, edited by Kevin White and Shawn Lawton Henry. The bookmarklets were adapted by Kevin White from work by Paul Adam, Hinderling Volkart, Ian Lloyd and Jim Thatcher. Copyright © World Wide Web Consortium (W3C®). Used with attribution.',
+            lookFor: 'What to look for', value: 'Found', guidance: 'W3C guidance',
+            failed: 'This check couldn’t run on this page:',
+            shotAlt: title => `Screenshot of the page with the W3C ${title} check applied`,
+            what: {
+              'title': 'Is there a title? Does it describe this page, with the most specific part first, and is it different from other pages’ titles?',
+              'language': 'Is a language set, and does it match the main language of the page?',
+              'headings': 'Does the page have headings that match how it looks? Is there one main heading that describes the page? Levels marked in red skip a level.',
+              'image-alt': 'Does each image that carries information have alt text that gives the same information? Are decorative images left with empty alt text? Images marked as missing alt text need fixing.',
+              'color-contrast': 'The page is shown in grayscale. Is all text still easy to read? Is any information shown by color alone?',
+              'keyboard-focus': 'The outlined elements are the ones you can reach with the keyboard. Press Tab through the real page to confirm the focus indicator is always clearly visible.',
+              'skip-link': 'Is there a skip link near the start of the page? Does it lead to the start of the main content (marked “Skip link connects here”)?',
+              'form-field-labels': 'Does every form field have a visible label that describes it, and is the label tied to the field?',
+              'required-fields': 'Are required fields marked in a way people can see (not only by color) and also in the code?',
+            },
+          },
         },
         docTitle: 'Usable Patterns — Accessibility Audit',
         logoLabel: 'Usable Patterns Accessibility Audit',
@@ -961,11 +1065,12 @@
       fr: {
         toolDetails: 'Résultats de chaque outil',
         rep: {
+          footer: site => `Audit d’accessibilité · ${site}`, pageOf: ['Page ', ' sur '],
           summary: 'Résumé', tool: 'Outil', whatFound: 'Ce qu’il a trouvé',
           axeFound: (n, e) => `${n} règle${n > 1 ? 's' : ''} non respectée${n > 1 ? 's' : ''}, sur ${e} élément${e > 1 ? 's' : ''}`,
           lhFound: (s, n) => `Score d’accessibilité ${s ?? '–'} sur 100${NB}; ${n} audit${n > 1 ? 's' : ''} en échec`,
           waveFound: (e, c, a) => `${e} erreur${e > 1 ? 's' : ''}, ${c} erreur${c > 1 ? 's' : ''} de contraste, ${a} alerte${a > 1 ? 's' : ''} (les alertes ne sont pas détaillées ci-dessous)`,
-          findingsBySev: n => `${n} constat${n > 1 ? 's' : ''} par gravité${NB}:`,
+          findingsBySev: n => `${n} constat${n > 1 ? 's' : ''} par gravité`,
           sev: { critical: 'Critique', high: 'Élevée', medium: 'Moyenne', low: 'Faible' },
           rubric: 'Gravité : l’impact donné par axe (critical, serious, moderate, minor) devient Critique, Élevée, Moyenne, Faible. Les erreurs et erreurs de contraste de WAVE sont classées Élevée ; les audits signalés seulement par Lighthouse sont classés Moyenne. Vérifiez chaque constat à la main avant de l’envoyer à un client.',
           details: n => `Constats détaillés (${n})`, none: 'Les outils automatiques n’ont signalé aucune non-conformité. Des tests manuels restent nécessaires.',
@@ -980,6 +1085,26 @@
           waveNoEvidence: 'WAVE ne donne que des nombres. Utilisez l’extension de navigateur WAVE pour voir les éléments.',
           waveFix: 'Utilisez l’extension de navigateur WAVE sur cette page pour trouver chaque occurrence, puis corrigez-la comme l’explique la documentation de WAVE.',
           seeGuidance: 'Voir les conseils ci-dessous pour la correction.', guidance: 'Comment corriger',
+
+          ec: {
+            heading: 'Easy Checks (vérification manuelle)',
+            intro: 'Voici les Easy Checks du W3C WAI, appliqués à cette page. Chaque image montre la page telle que la vérification l’affiche. Elles demandent le jugement d’une personne : elles ne sont donc pas comptées dans les constats ci-dessus.',
+            credit: 'Les Easy Checks et leurs bookmarklets sont de la Web Accessibility Initiative (WAI) du W3C : Easy Checks – A First Review of Web Accessibility, sous la direction de Kevin White et Shawn Lawton Henry. Les bookmarklets ont été adaptés par Kevin White à partir de travaux de Paul Adam, Hinderling Volkart, Ian Lloyd et Jim Thatcher. Copyright © World Wide Web Consortium (W3C®). Utilisé avec attribution.',
+            lookFor: 'À vérifier', value: 'Valeur trouvée', guidance: 'Conseils du W3C',
+            failed: 'Cette vérification n’a pas pu s’exécuter sur cette page :',
+            shotAlt: title => `Capture d’écran de la page avec la vérification W3C ${title}`,
+            what: {
+              'title': 'Y a-t-il un titre ? Décrit-il cette page, en commençant par l’information la plus précise, et diffère-t-il des titres des autres pages ?',
+              'language': 'Une langue est-elle indiquée, et correspond-elle à la langue principale de la page ?',
+              'headings': 'La page a-t-elle des titres qui reflètent sa présentation ? Y a-t-il un titre principal qui décrit la page ? Les niveaux marqués en rouge sautent un niveau.',
+              'image-alt': 'Chaque image porteuse d’information a-t-elle un texte de remplacement qui donne la même information ? Les images décoratives ont-elles un texte de remplacement vide ? Les images signalées sans texte de remplacement sont à corriger.',
+              'color-contrast': 'La page est affichée en niveaux de gris. Tout le texte reste-t-il facile à lire ? Une information est-elle donnée uniquement par la couleur ?',
+              'keyboard-focus': 'Les éléments entourés sont ceux qu’on peut atteindre au clavier. Parcourez la vraie page avec la touche Tab pour vérifier que l’indicateur de focus reste toujours bien visible.',
+              'skip-link': 'Y a-t-il un lien d’évitement au début de la page ? Mène-t-il au début du contenu principal (marqué « Skip link connects here ») ?',
+              'form-field-labels': 'Chaque champ de formulaire a-t-il une étiquette visible qui le décrit, et cette étiquette est-elle associée au champ ?',
+              'required-fields': 'Les champs obligatoires sont-ils signalés de façon visible (pas seulement par la couleur) et aussi dans le code ?',
+            },
+          },
         },
         docTitle: 'Usable Patterns — Audit d’accessibilité',
         logoLabel: 'Audit d’accessibilité Usable Patterns',
@@ -1231,6 +1356,29 @@
       return html;
     }
 
+
+    function renderEasyChecks(checks) {
+      if (!checks || !checks.length) return '';
+      const ec = t('rep').ec;
+      const items = checks.map(c => `
+        <article class="ec-item">
+          <h4 class="ec-title">${escHtml(c.title)}</h4>
+          ${c.value !== undefined ? `<p><strong>${ec.value}:</strong> ${c.value ? `<code>${escHtml(c.value)}</code>` : '—'}</p>` : ''}
+          <p><strong>${ec.lookFor}:</strong> ${escHtml(ec.what[c.id] || '')}</p>
+          ${c.error ? `<p class="muted">${escHtml(ec.failed)} ${escHtml(c.error)}</p>`
+            : `<img class="ec-img" src="${c.screenshot}" alt="${escHtml(ec.shotAlt(c.title))}">`}
+          <p class="ec-link"><a href="${escHtml(c.page)}" target="_blank" rel="noopener noreferrer">${ec.guidance}: ${escHtml(c.title)} &#8599;</a></p>
+        </article>`).join('');
+      return `
+        <div class="report-easy">
+          <h3 class="report-heading">${ec.heading}</h3>
+          <p class="sev-intro">${escHtml(ec.intro)}</p>
+          ${items}
+          <p class="ec-credit">${escHtml(ec.credit)}
+            <a href="https://www.w3.org/WAI/test-evaluate/easy-checks/" target="_blank" rel="noopener noreferrer">w3.org/WAI/test-evaluate/easy-checks</a></p>
+        </div>`;
+    }
+
     function renderReport(data, pageUrl) {
       lastAudit = { data, pageUrl };
       const r = t('rep');
@@ -1296,16 +1444,25 @@
             <thead><tr><th scope="col">${r.tool}</th><th scope="col">${r.whatFound}</th></tr></thead>
             <tbody>${rows.map(([tool, text]) => `<tr><th scope="row">${tool}</th><td>${text}</td></tr>`).join('')}</tbody>
           </table>
-          <p class="sev-intro">${escHtml(r.findingsBySev(findings.length))}</p>
+          <h3 class="sev-heading">${escHtml(r.findingsBySev(findings.length))}</h3>
           <div class="sev-counts">${sevCells}</div>
           <p class="site-note">${escHtml(r.rubric)}</p>
         </div>
         ${findings.length ? `<div class="report-details">
           <h3 class="report-heading">${r.details(findings.length)}</h3>
           ${details}
-        </div>` : `<p class="results-pass">&#10003; ${escHtml(r.none)}</p>`}`;
+        </div>` : `<p class="results-pass">&#10003; ${escHtml(r.none)}</p>`}
+        ${renderEasyChecks(data.axe && data.axe.easy_checks)}`;
       el.hidden = false;
       document.getElementById('tool-details-heading').hidden = false;
+      document.querySelector('[role="dialog"]').classList.add('has-report');
+      let site = pageUrl;
+      try { site = new URL(pageUrl).host; } catch { /* keep the address as typed */ }
+      const q = str => '"' + String(str).replace(/["\\\n]/g, ' ') + '"';
+      document.getElementById('page-footer').textContent =
+        `@page { @bottom-left { content: ${q(r.footer(site))}; font: 9pt "IBM Plex Sans", sans-serif; color: #4b5563; padding-left: 3rem; }
+                 @bottom-right { content: ${q(r.pageOf[0])} counter(page) ${q(r.pageOf[1])} counter(pages);
+                   font: 9pt "IBM Plex Sans", sans-serif; color: #4b5563; padding-right: 3rem; } }`;
     }
 
     function setLang(lang) {
@@ -1811,7 +1968,7 @@
       siteBlock.hidden = true;
 
       document.getElementById('results-url-display').textContent = targetUrl;
-      document.getElementById('print-date').textContent = new Date().toLocaleDateString(t('locale'), { year: 'numeric', month: 'long', day: 'numeric' });
+      document.getElementById('print-date').textContent = new Date().toLocaleDateString(LANG === 'fr' ? 'fr-FR' : 'en-GB', { year: 'numeric', month: 'short', day: 'numeric' });
       document.getElementById('print-url').textContent = targetUrl;
 
       updatePrintClient();
@@ -1823,6 +1980,8 @@
       document.getElementById('results-pdf').hidden = true;
       document.getElementById('report-view').hidden = true;
       document.getElementById('tool-details-heading').hidden = true;
+      document.querySelector('[role="dialog"]').classList.remove('has-report');
+      document.getElementById('page-footer').textContent = '';
       lastAudit = null;
 
       resultsSection.hidden = false;

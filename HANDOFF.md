@@ -4,7 +4,7 @@ Last updated: November 26, 2026. Read this first when picking up work on the age
 
 ## Where things stand
 
-- All work is on `main` (latest: French README, MIT license). 67 tests pass:
+- All work is on `main` (latest: French README, MIT license). 76 tests pass:
   `cd ~/developer/GitHub/A11y_Agent && .venv/bin/python -m pytest tests/unit tests/integration/test_audit_server.py`
 - Two ways in:
   - **MCP server** `a11y-agent` (`mcp_server.py`), loaded by the Claude desktop app.
@@ -22,6 +22,9 @@ Last updated: November 26, 2026. Read this first when picking up work on the age
   after the pages (`documents.csv`); MCP tool `check_pdf`; `POST /pdf` (web address) and `POST /pdf/upload` (raw PDF bytes + `X-File-Name`) for the page.
   Needs Java + veraPDF; skipped with a note if missing. The report parser was written from veraPDF's
   documented format and tested with sample XML: confirm against a real veraPDF run.
+- Single-page audits: element screenshots + code snippets per violation, and the nine W3C WAI Easy Checks
+  bookmarklets (vendor/w3c-easy-checks, run unchanged by auditors/easy_checks.py; always credit W3C WAI,
+  Kevin White and the original authors: see VENDORED.md). Report = summary, findings, Easy Checks.
 - Microsoft's Accessibility Considerations Toolkit is pinned in `vendor/ms-act/`; see its `VENDORED.md` before updating.
 
 ## Next up

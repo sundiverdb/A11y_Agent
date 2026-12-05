@@ -1,0 +1,47 @@
+[
+  {
+    "id": "title",
+    "title": "Page Title - Easy Checks",
+    "page": "https://www.w3.org/WAI/test-evaluate/easy-checks/title/"
+  },
+  {
+    "id": "language",
+    "title": "Language - Easy Checks",
+    "page": "https://www.w3.org/WAI/test-evaluate/easy-checks/language/"
+  },
+  {
+    "id": "headings",
+    "title": "Headings - Easy Checks",
+    "page": "https://www.w3.org/WAI/test-evaluate/easy-checks/headings/"
+  },
+  {
+    "id": "image-alt",
+    "title": "Image Alternative Text - Easy Checks",
+    "page": "https://www.w3.org/WAI/test-evaluate/easy-checks/image-alt/"
+  },
+  {
+    "id": "color-contrast",
+    "title": "Color Contrast - Easy Checks",
+    "page": "https://www.w3.org/WAI/test-evaluate/easy-checks/color-contrast/"
+  },
+  {
+    "id": "keyboard-focus",
+    "title": "Visible Keyboard Focus - Easy Checks",
+    "page": "https://www.w3.org/WAI/test-evaluate/easy-checks/keyboard-focus/"
+  },
+  {
+    "id": "skip-link",
+    "title": "Skip Link - Easy Checks",
+    "page": "https://www.w3.org/WAI/test-evaluate/easy-checks/skip-link/"
+  },
+  {
+    "id": "form-field-labels",
+    "title": "Form Field Labels - Easy Checks",
+    "page": "https://www.w3.org/WAI/test-evaluate/easy-checks/form-field-labels/"
+  },
+  {
+    "id": "required-fields",
+    "title": "Required Fields - Easy Checks",
+    "page": "https://www.w3.org/WAI/test-evaluate/easy-checks/required-fields/"
+  }
+]

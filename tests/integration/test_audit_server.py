@@ -186,3 +186,10 @@ def test_report_shows_wave_balance(server: str) -> None:
     while time.time() < deadline and call(server, f"/batch/{run_id}")[1]["state"] == "running":
         time.sleep(0.05)
     assert call(server, f"/batch/{run_id}/report")[1]["wave_credits_remaining"] == 987
+
+
+def test_serves_report_fonts(server: str) -> None:
+    with urllib.request.urlopen(server + "/fonts/ibm-plex-sans-latin-400-normal.woff2", timeout=10) as resp:
+        assert resp.headers["Content-Type"] == "font/woff2" and resp.read(4) == b"wOF2"
+    with pytest.raises(urllib.error.HTTPError):
+        urllib.request.urlopen(server + "/fonts/../audit_server.py", timeout=10)

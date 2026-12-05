@@ -60,7 +60,7 @@ def _audit_one(url: str, tools: list[str]) -> dict:
     if "axe" in tools:
         try:
             from auditors.axe_runner import run_axe
-            results["axe"] = run_axe(url, screenshots=True)
+            results["axe"] = run_axe(url, screenshots=True, easy_checks=True)
         except ImportError:
             results["axe"] = {
                 "error": "playwright not installed — run: pip install playwright && playwright install chromium"
@@ -136,6 +136,16 @@ class AuditHandler(BaseHTTPRequestHandler):
         path = urlsplit(self.path)
         if path.path in ("/", "/a11yagent.html"):
             self._send_page()
+            return
+        font = re.match(r"^/fonts/([a-z0-9-]+\.woff2)$", path.path)
+        if font and (PAGE.parent / "fonts" / font[1]).is_file():
+            body = (PAGE.parent / "fonts" / font[1]).read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "font/woff2")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "max-age=86400")
+            self.end_headers()
+            self.wfile.write(body)
             return
         if path.path == "/favicon.ico":
             self.send_response(204)

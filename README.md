@@ -66,6 +66,20 @@ voice and cognitive checks, organized by EN 301 549. They read a pinned copy of
 in `vendor/ms-act/`, so they work offline and don't change unless you update the copy.
 See `vendor/ms-act/VENDORED.md` for the pinned commit, licenses and update steps.
 
+## W3C Easy Checks
+
+Single-page audits also run the nine bookmarklets from W3C WAI's
+[Easy Checks – A First Review of Web Accessibility](https://www.w3.org/WAI/test-evaluate/easy-checks/)
+(page title, language, headings, image alt text, color contrast, keyboard focus, skip link,
+form field labels, required fields). Each runs unchanged on a fresh load of the page, and the
+report shows a screenshot of each result for a person to review.
+
+**Credit:** Easy Checks is by the W3C Web Accessibility Initiative (WAI), edited by Kevin White and
+Shawn Lawton Henry. The bookmarklets were adapted by Kevin White (W3C) from work by Paul Adam,
+Hinderling Volkart, Ian Lloyd and Jim Thatcher. Copyright © World Wide Web Consortium (W3C®), used
+with attribution. The report credits them wherever the checks appear. See
+`vendor/w3c-easy-checks/VENDORED.md` for full acknowledgements, the source commit and terms.
+
 ## Use the browser page
 
 1. Double-click `Start A11y Agent.command` in Finder. The first time, it runs `setup_agent.py`
@@ -110,3 +124,6 @@ including in commercial work, as long as the copyright and license notice stay w
 The vendored Microsoft Accessibility Considerations Toolkit in `vendor/ms-act/` keeps its own
 license: MIT from Microsoft, plus W3C document license terms for the WCAG and cognitive
 accessibility material it adapts. See `vendor/ms-act/VENDORED.md` for details.
+
+The W3C WAI Easy Checks bookmarklets in `vendor/w3c-easy-checks/` are W3C material, used
+unchanged and with attribution under W3C's terms. See `vendor/w3c-easy-checks/VENDORED.md`.

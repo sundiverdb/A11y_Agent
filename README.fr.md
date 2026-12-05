@@ -65,6 +65,20 @@ Les quatre outils du toolkit couvrent ce qu'axe, WAVE et Lighthouse ne savent pa
 dans `vendor/ms-act/`. Ils fonctionnent donc hors ligne et ne changent pas tant que vous ne mettez pas cette copie à jour.
 Consultez `vendor/ms-act/VENDORED.md` pour le commit utilisé, les licences et la procédure de mise à jour.
 
+## Easy Checks du W3C
+
+L'audit d'une page lance aussi les neuf bookmarklets des
+[Easy Checks – A First Review of Web Accessibility](https://www.w3.org/WAI/test-evaluate/easy-checks/) de la WAI du W3C
+(titre de la page, langue, titres, textes de remplacement, contraste, focus clavier, lien d'évitement,
+étiquettes de formulaire, champs obligatoires). Chacun s'exécute sans modification sur un nouveau
+chargement de la page, et le rapport montre une capture d'écran de chaque résultat, à examiner par une personne.
+
+**Crédits :** les Easy Checks sont de la Web Accessibility Initiative (WAI) du W3C, sous la direction de
+Kevin White et Shawn Lawton Henry. Les bookmarklets ont été adaptés par Kevin White (W3C) à partir de
+travaux de Paul Adam, Hinderling Volkart, Ian Lloyd et Jim Thatcher. Copyright © World Wide Web Consortium (W3C®),
+utilisé avec attribution. Le rapport les cite partout où les vérifications apparaissent. Consultez
+`vendor/w3c-easy-checks/VENDORED.md` pour les remerciements complets, le commit source et les conditions.
+
 ## Utiliser la page dans le navigateur
 
 1. Double-cliquez sur `Start A11y Agent.command` dans le Finder. La première fois, il lance `setup_agent.py`
@@ -110,3 +124,6 @@ y compris dans un cadre commercial, à condition de conserver la mention de copy
 Le Microsoft Accessibility Considerations Toolkit inclus dans `vendor/ms-act/` garde sa propre licence :
 MIT de Microsoft, plus les conditions de la licence de document du W3C pour les contenus WCAG et d'accessibilité
 cognitive qu'il adapte. Consultez `vendor/ms-act/VENDORED.md` pour plus de détails.
+
+Les bookmarklets Easy Checks du W3C WAI dans `vendor/w3c-easy-checks/` sont des documents du W3C, utilisés
+sans modification et avec attribution selon les conditions du W3C. Consultez `vendor/w3c-easy-checks/VENDORED.md`.

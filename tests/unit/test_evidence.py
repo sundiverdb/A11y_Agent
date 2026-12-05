@@ -37,3 +37,17 @@ def test_lighthouse_examples() -> None:
                                              "explanation": "Fix this"}}, {"other": 1}]}}
     assert lighthouse_runner._lh_examples(audit) == [
         {"selector": "a.x", "html": "<a class=\"x\">", "failure_summary": "Fix this"}]
+
+
+def test_easy_checks_are_vendored_with_credit() -> None:
+    from auditors import easy_checks
+
+    checks = easy_checks.load_checks()
+    assert [c["id"] for c in checks] == ["title", "language", "headings", "image-alt",
+                                         "color-contrast", "keyboard-focus", "skip-link",
+                                         "form-field-labels", "required-fields"]
+    assert all(c["code"].strip() and c["page"].startswith("https://www.w3.org/WAI/") for c in checks)
+    credits = (easy_checks.VENDOR / "VENDORED.md").read_text(encoding="utf-8")
+    for name in ("Kevin White", "Shawn Lawton Henry", "Paul Adam", "Hinderling Volkart",
+                 "Ian Lloyd", "Jim Thatcher", "1017ec8"):
+        assert name in credits
