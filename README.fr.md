@@ -47,6 +47,7 @@ Ajoutez ce bloc aux réglages de votre client MCP. Dans l'application de bureau 
 | `start_batch_audit` | Lance un audit en arrière-plan à partir d'une liste d'URL ou d'un `sitemap_url` ; avec `check_pdfs` (activé par défaut), vérifie aussi les PDF liés depuis les pages |
 | `get_batch_status` | Affiche l'avancement |
 | `get_batch_report` | Résume les résultats et écrit `pages.csv`, `issues.csv` et, si des PDF ont été vérifiés, `documents.csv` |
+| `make_site_report` | Écrit `rapport-site.pdf` (ou `site-report.pdf` en anglais) dans le dossier de l'audit : un résumé, un constat par problème avec ses pages, du code et une capture d'écran, puis les Easy Checks du W3C |
 | `stop_batch_audit` | S'arrête après la page en cours |
 | `resume_batch_audit` | Reprend un audit en sautant les pages déjà enregistrées |
 | `list_batch_audits` | Liste les audits enregistrés |
@@ -56,7 +57,7 @@ Ajoutez ce bloc aux réglages de votre client MCP. Dans l'application de bureau 
 | `get_evaluation_guide` | Renvoie un document de méthodologie ou d'heuristiques, comme l'échelle de gravité |
 | `get_wcag_criterion` | Renvoie le texte d'un critère de succès des WCAG 2.2, pour annoter les résultats |
 
-Les résultats sont enregistrés dans `~/.a11y_agent/runs/<run_id>/`. Importez les fichiers CSV dans Google Sheets ou Excel.
+Les résultats sont enregistrés dans `~/.a11y_agent/runs/<run_id>/`. Importez les fichiers CSV dans Google Sheets ou Excel. Pour parcourir un audit de site, utilisez **Ouvrir le rapport (PDF)** dans la page de l'agent (ou demandez à Claude de lancer `make_site_report`). Le PDF présente un constat par problème, avec les pages concernées, un exemple de code et une capture d'écran de la première page où il apparaît. Les Easy Checks du W3C sont appliqués à une page de chaque type (5 au maximum). Les captures sont conservées dans le dossier `evidence` de l'audit.
 
 ## Accessibility Considerations Toolkit
 

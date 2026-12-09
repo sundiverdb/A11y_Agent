@@ -247,3 +247,75 @@ def test_second_site_waits_in_queue_then_runs() -> None:
         time.sleep(0.02)
     assert run2.status()["state"] == "finished"
     assert manager.get(third["run_id"]).status()["state"] == "stopped"
+
+
+JPEG = "data:image/jpeg;base64,/9j/4AAQSkZJRg=="  # a few bytes are enough for these tests
+
+
+def test_easy_check_pages_one_per_type() -> None:
+    """The Easy Checks run on the first page of each page type, up to the limit."""
+    urls = ["https://x.com/", "https://x.com/products/a", "https://x.com/products/b",
+            "https://x.com/blogs/news/a", "https://x.com/about"]
+    assert batch.easy_check_pages(urls) == [urls[0], urls[1], urls[3], urls[4]]
+    assert batch.easy_check_pages(urls, limit=2) == urls[:2]
+
+
+def test_evidence_saved_once_per_rule_and_easy_checks_on_sample() -> None:
+    """Screenshots go to files, each rule is photographed once, and Easy Checks run per type."""
+    calls: list[dict[str, Any]] = []
+
+    def axe(url: str, screenshots: bool = False, easy_checks: bool = False,
+            skip_screenshots: Any = ()) -> dict[str, Any]:
+        calls.append({"url": url, "easy": easy_checks, "skip": set(skip_screenshots)})
+        result = axe_ok(url)
+        if "image-alt" not in skip_screenshots:
+            result["violations"][0]["screenshot"] = JPEG
+        if easy_checks:
+            result["easy_checks"] = [{"id": "title", "title": "Page Title", "page": "p",
+                                      "screenshot": JPEG}]
+        return result
+
+    urls = ["https://x.com/products/a", "https://x.com/products/b", "https://x.com/about"]
+    manager = batch.BatchManager(runners={"axe": axe})
+    run = manager.get(manager.create(urls, ["axe"], 0, 1, check_pdfs=False)["run_id"])
+    wait(run)
+    assert [c["easy"] for c in calls] == [True, False, True]
+    assert calls[0]["skip"] == set() and calls[1]["skip"] == {"image-alt"}
+    files = sorted(p.name for p in run.evidence_dir.iterdir())
+    assert files == ["easy-products-title.jpg", "easy-root-page-title.jpg", "rule-image-alt.jpg"]
+    first = run.records()[0]["axe"]
+    assert "screenshot" not in first["violations"][0]
+    assert first["violations"][0]["screenshot_file"] == "evidence/rule-image-alt.jpg"
+    assert first["easy_checks"][0]["screenshot_file"] == "evidence/easy-products-title.jpg"
+
+
+def test_site_findings_group_by_rule_and_merge_lighthouse() -> None:
+    """One finding per rule across the site, with pages, a screenshot and Lighthouse merged."""
+    import site_report
+
+    def axe(url: str, screenshots: bool = False, easy_checks: bool = False,
+            skip_screenshots: Any = ()) -> dict[str, Any]:
+        result = axe_ok(url)
+        result["violations"][0]["examples"] = [{"selector": "img", "html": "<img>"}]
+        if "image-alt" not in skip_screenshots:
+            result["violations"][0]["screenshot"] = JPEG
+        return result
+
+    def lighthouse(url: str) -> dict[str, Any]:
+        return {"scores": {"accessibility": 80}, "accessibility_failures": [
+            {"id": "image-alt", "title": "t"}, {"id": "lh-only", "title": "L", "description": "d"}]}
+
+    urls = [f"https://x.com/p{i}" for i in range(12)]
+    manager = batch.BatchManager(runners={"axe": axe, "lighthouse": lighthouse})
+    run = manager.get(manager.create(urls, ["axe", "lighthouse"], 0, 0, check_pdfs=False)["run_id"])
+    wait(run)
+    found = {f["rule"]: f for f in site_report.site_findings(run)}
+    assert set(found) == {"image-alt", "lh-only"}
+    alt = found["image-alt"]
+    assert alt["also_lighthouse"] and alt["page_count"] == 12 and len(alt["pages"]) == 10
+    assert alt["instances"] == 24 and alt["screenshot"].startswith("data:image/jpeg;base64,")
+    assert alt["screenshot_page"] == urls[0]
+    data = site_report.site_data(run)
+    assert data["summary"]["lighthouse"]["average"] == 80
+    assert data["summary"]["axe"] == {"pages": 12, "pages_with_violations": 12, "rules": 1,
+                                      "elements": 24}

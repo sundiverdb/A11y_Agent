@@ -458,6 +458,13 @@
     .ec-img { display: block; max-width: 100%; max-height: 520px; object-fit: contain; object-position: top left;
       border: 1px solid #949494; margin: 6px 0; }
     .ec-credit { font-size: 0.75rem; color: #374151; margin-top: 6px; }
+    .page-list { margin: 2px 0 6px 18px; padding: 0; word-break: break-all; }
+    .ec-page { font-size: 0.9375rem; font-weight: 700; margin: 16px 0 2px; }
+    .types-table td.num, .types-table th.num { text-align: right; }
+    @media print { .ec-group { break-before: page; } .ec-group:first-of-type { break-before: auto; }
+      .report-docs { break-before: page; }
+      /* Site report: Easy Checks pictures at most about a third of a page, so two or three share a page */
+      #report-view.site-report .ec-img { max-height: 3.3in; width: auto; max-width: 100%; } }
     @media print { .report-easy { break-before: page; } .ec-item { break-inside: avoid; } }
     .report-heading { font-size: 1rem; font-weight: 700; color: #111827; margin: 18px 0 10px; }
     .summary-table, .finding-table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
@@ -968,6 +975,17 @@
           waveNoEvidence: 'WAVE reports counts only. Use the WAVE browser extension to see the elements.',
           waveFix: 'Use the WAVE browser extension on this page to find each instance, then fix it as WAVE’s documentation describes.',
           seeGuidance: 'See the guidance below for how to fix it.', guidance: 'How to fix this',
+          pagesRow: 'Pages', sitePages: (d, n) => `${d} of ${n} page${n === 1 ? '' : 's'} checked`,
+          axeSite: (r, p, n, e) => `${r} rule${r === 1 ? '' : 's'} failed, on ${p} of ${n} page${n === 1 ? '' : 's'} (${e} element${e === 1 ? '' : 's'} in all)`,
+          lhSite: (n, s, a) => `${n} page${n === 1 ? '' : 's'} checked; average accessibility score ${s ?? '–'} out of 100; ${a} audit${a === 1 ? '' : 's'} failed`,
+          waveSite: (n, e, c, a) => `${n} page${n === 1 ? '' : 's'} checked: ${e} error${e === 1 ? '' : 's'}, ${c} contrast error${c === 1 ? '' : 's'}, ${a} alert${a === 1 ? '' : 's'} (alerts are not listed below)`,
+          siteRubric: 'WAVE and Lighthouse run on one page of each type unless every page was chosen.',
+          siteWhere: n => `Found on ${n} page${n === 1 ? '' : 's'}:`,
+          morePages: n => `and ${n} more page${n === 1 ? '' : 's'}. The issues CSV lists them all.`,
+          siteInstances: n => `${n} element${n === 1 ? '' : 's'} with this problem across the site.`,
+          shotFrom: u => `Screenshot from ${u}`,
+          siteEcIntro: 'These are the W3C WAI Easy Checks, run on one page of each page type. Each picture shows the page as the check displays it. They need a person to judge, so they are not counted as findings above.',
+          ecPage: type => `Page type: ${type}`,
 
           ec: {
             heading: 'Easy Checks (for manual review)',
@@ -1041,6 +1059,8 @@
         noIssues: 'No issues reported by the automated tools.', filesLabel: 'Full results on this computer:',
         saveResults: 'Save the full results as spreadsheets:',
         saveCsv: { pages: 'Save pages (CSV)', issues: 'Save issues (CSV)', documents: 'Save PDF documents (CSV)' },
+        openReport: 'Open report (PDF)', makingReport: 'Making the report PDF. This can take a minute on a big site.',
+        reportOpened: p => `Opened the report: ${p}`,
         openFolder: 'Open results folder', savedCopy: 'A copy is also kept on this computer in:',
         savedFile: n => `Saved ${n}.`, downloading: n => `Downloading ${n}. Look in your Downloads folder.`,
         saveFailed: m => `Couldn't save the file: ${m}`, folderOpened: 'Opened the results folder.',
@@ -1090,6 +1110,17 @@
           waveNoEvidence: 'WAVE ne donne que des nombres. Utilisez l’extension de navigateur WAVE pour voir les éléments.',
           waveFix: 'Utilisez l’extension de navigateur WAVE sur cette page pour trouver chaque occurrence, puis corrigez-la comme l’explique la documentation de WAVE.',
           seeGuidance: 'Voir les conseils ci-dessous pour la correction.', guidance: 'Comment corriger',
+          pagesRow: 'Pages', sitePages: (d, n) => `${d} page${d > 1 ? 's' : ''} vérifiée${d > 1 ? 's' : ''} sur ${n}`,
+          axeSite: (r, p, n, e) => `${r} règle${r > 1 ? 's' : ''} non respectée${r > 1 ? 's' : ''}, sur ${p} page${p > 1 ? 's' : ''} sur ${n} (${e} élément${e > 1 ? 's' : ''} au total)`,
+          lhSite: (n, s, a) => `${n} page${n > 1 ? 's' : ''} vérifiée${n > 1 ? 's' : ''}${NB}; score d’accessibilité moyen ${s ?? '–'} sur 100${NB}; ${a} audit${a > 1 ? 's' : ''} en échec`,
+          waveSite: (n, e, c, a) => `${n} page${n > 1 ? 's' : ''} vérifiée${n > 1 ? 's' : ''}${NB}: ${e} erreur${e > 1 ? 's' : ''}, ${c} erreur${c > 1 ? 's' : ''} de contraste, ${a} alerte${a > 1 ? 's' : ''} (les alertes ne sont pas détaillées ci-dessous)`,
+          siteRubric: 'WAVE et Lighthouse sont lancés sur une page de chaque type, sauf si toutes les pages ont été choisies.',
+          siteWhere: n => `Trouvé sur ${n} page${n > 1 ? 's' : ''}${NB}:`,
+          morePages: n => `et ${n} autre${n > 1 ? 's' : ''} page${n > 1 ? 's' : ''}. Le CSV des problèmes les liste toutes.`,
+          siteInstances: n => `${n} élément${n > 1 ? 's' : ''} avec ce problème sur l’ensemble du site.`,
+          shotFrom: u => `Capture d’écran de ${u}`,
+          siteEcIntro: 'Voici les Easy Checks du W3C WAI, appliqués à une page de chaque type. Chaque image montre la page telle que la vérification l’affiche. Elles demandent le jugement d’une personne : elles ne sont donc pas comptées dans les constats ci-dessus.',
+          ecPage: type => `Type de page${NB}: ${type}`,
 
           ec: {
             heading: 'Easy Checks (vérification manuelle)',
@@ -1163,6 +1194,8 @@
         noIssues: 'Aucun problème signalé par les outils automatiques.', filesLabel: `Résultats complets sur cet ordinateur${NB}:`,
         saveResults: `Enregistrez les résultats complets sous forme de tableurs${NB}:`,
         saveCsv: { pages: 'Enregistrer les pages (CSV)', issues: 'Enregistrer les problèmes (CSV)', documents: 'Enregistrer les documents PDF (CSV)' },
+        openReport: 'Ouvrir le rapport (PDF)', makingReport: 'Création du rapport PDF. Cela peut prendre une minute pour un grand site.',
+        reportOpened: p => `Rapport ouvert${NB}: ${p}`,
         openFolder: 'Ouvrir le dossier des résultats', savedCopy: `Une copie est aussi conservée sur cet ordinateur dans${NB}:`,
         savedFile: n => `${n} enregistré.`, downloading: n => `Téléchargement de ${n}. Regardez dans votre dossier Téléchargements.`,
         saveFailed: m => `Impossible d’enregistrer le fichier${NB}: ${m}`, folderOpened: 'Dossier des résultats ouvert.',
@@ -1365,23 +1398,72 @@
     function renderEasyChecks(checks) {
       if (!checks || !checks.length) return '';
       const ec = t('rep').ec;
-      const items = checks.map(c => `
-        <article class="ec-item">
-          <h4 class="ec-title">${escHtml(c.title)}</h4>
-          ${c.value !== undefined ? `<p><strong>${ec.value}:</strong> ${c.value ? `<code>${escHtml(c.value)}</code>` : '—'}</p>` : ''}
-          <p><strong>${ec.lookFor}:</strong> ${escHtml(ec.what[c.id] || '')}</p>
-          ${c.error ? `<p class="muted">${escHtml(ec.failed)} ${escHtml(c.error)}</p>`
-            : `<img class="ec-img" src="${c.screenshot}" alt="${escHtml(ec.shotAlt(c.title))}">`}
-          <p class="ec-link"><a href="${escHtml(c.page)}" target="_blank" rel="noopener noreferrer">${ec.guidance}: ${escHtml(c.title)} &#8599;</a></p>
-        </article>`).join('');
+      const items = checks.map(easyItem).join('');
       return `
         <div class="report-easy">
           <h3 class="report-heading">${ec.heading}</h3>
           <p class="sev-intro">${escHtml(ec.intro)}</p>
           ${items}
-          <p class="ec-credit">${escHtml(ec.credit)}
-            <a href="https://www.w3.org/WAI/test-evaluate/easy-checks/" target="_blank" rel="noopener noreferrer">w3.org/WAI/test-evaluate/easy-checks</a></p>
+          ${easyCredit()}
         </div>`;
+    }
+
+    function easyCredit() {
+      const ec = t('rep').ec;
+      return `<p class="ec-credit">${escHtml(ec.credit)}
+            <a href="https://www.w3.org/WAI/test-evaluate/easy-checks/" target="_blank" rel="noopener noreferrer">w3.org/WAI/test-evaluate/easy-checks</a></p>`;
+    }
+
+    function easyItem(c) {
+      const ec = t('rep').ec;
+      return `
+        <article class="ec-item">
+          <h4 class="ec-title">${escHtml(c.title)}</h4>
+          ${c.value !== undefined ? `<p><strong>${ec.value}:</strong> ${c.value ? `<code>${escHtml(c.value)}</code>` : '—'}</p>` : ''}
+          <p><strong>${ec.lookFor}:</strong> ${escHtml(ec.what[c.id] || '')}</p>
+          ${c.error ? `<p class="muted">${escHtml(ec.failed)} ${escHtml(c.error)}</p>`
+            : c.screenshot ? `<img class="ec-img" src="${c.screenshot}" alt="${escHtml(ec.shotAlt(c.title))}">` : ''}
+          <p class="ec-link"><a href="${escHtml(c.page)}" target="_blank" rel="noopener noreferrer">${ec.guidance}: ${escHtml(c.title)} &#8599;</a></p>
+        </article>`;
+    }
+
+    function findingCard(f, i) {
+      const r = t('rep');
+      const ex = f.examples[0];
+      const more = f.pages ? (f.count ? `<p class="more">${escHtml(r.siteInstances(f.count))}</p>` : '')
+        : f.count && f.count > 1 ? `<p class="more">${escHtml(r.more(f.count - 1))}</p>` : '';
+      const link = u => `<a href="${escHtml(u)}" target="_blank" rel="noopener noreferrer">${escHtml(u)}</a>`;
+      const where = f.pages
+        ? `<p>${escHtml(r.siteWhere(f.pageCount))}</p><ul class="page-list">${f.pages.map(u => `<li>${link(u)}</li>`).join('')}</ul>`
+          + (f.pageCount > f.pages.length ? `<p class="more">${escHtml(r.morePages(f.pageCount - f.pages.length))}</p>` : '')
+        : link(f.page);
+      const location = where
+        + (ex && ex.selector ? `${f.pages ? '' : '<br>'}<code>${escHtml(ex.selector)}</code>` : '')
+        + (f.waveOnly ? `<br><span class="muted">${escHtml(r.waveNoLocation)}</span>` : '') + more;
+      const evidence = (f.screenshot ? `<img class="evidence-img" src="${f.screenshot}" alt="${escHtml(r.shotAlt(f.title))}">`
+          + (f.screenshotPage ? `<p class="muted">${escHtml(r.shotFrom(f.screenshotPage))}</p>` : '') : '')
+        + (ex && ex.html ? `<pre class="evidence-code"><code>${escHtml(ex.html)}</code></pre>` : '')
+        || `<span class="muted">${escHtml(f.waveOnly ? r.waveNoEvidence : r.noEvidence)}</span>`;
+      return `
+        <article class="finding" aria-labelledby="finding-${i}">
+          <table class="finding-table">
+            <caption class="sr-only">${escHtml(r.findingCaption(i + 1))}</caption>
+            <thead><tr><th scope="col" id="finding-${i}" colspan="2">
+              <span class="finding-num">${i + 1}.</span> ${escHtml(f.title)}
+              <span class="sev-badge sev--${f.severity}">${escHtml(r.sev[f.severity])}</span>
+            </th></tr></thead>
+            <tbody>
+              <tr><th scope="row">${r.f.wcag}</th><td>${wcagCell(f.wcag)}</td></tr>
+              <tr><th scope="row">${r.f.location}</th><td>${location}</td></tr>
+              <tr><th scope="row">${r.f.description}</th><td>${escHtml(f.description)} <span class="muted">(<code>${escHtml(f.rule)}</code>)</span></td></tr>
+              <tr><th scope="row">${r.f.evidence}</th><td>${evidence}</td></tr>
+              <tr><th scope="row">${r.f.impact}</th><td>${escHtml(impactFor(f.wcag))}</td></tr>
+              <tr><th scope="row">${r.f.severity}</th><td>${escHtml(r.sev[f.severity])}</td></tr>
+              <tr><th scope="row">${r.f.fix}</th><td>${fixCell(f)}</td></tr>
+              <tr><th scope="row">${r.f.foundBy}</th><td>${escHtml(f.tools.join(', '))}</td></tr>
+            </tbody>
+          </table>
+        </article>`;
     }
 
     function renderReport(data, pageUrl) {
@@ -1411,36 +1493,7 @@
       const sevCells = Object.keys(bySev).map(k =>
         `<div class="sev-count sev--${k}"><span class="sev-num">${bySev[k]}</span><span class="sev-label">${escHtml(r.sev[k])}</span></div>`).join('');
 
-      const details = findings.map((f, i) => {
-        const ex = f.examples[0];
-        const more = f.count && f.count > 1 ? `<p class="more">${escHtml(r.more(f.count - 1))}</p>` : '';
-        const location = `<a href="${escHtml(f.page)}" target="_blank" rel="noopener noreferrer">${escHtml(f.page)}</a>`
-          + (ex && ex.selector ? `<br><code>${escHtml(ex.selector)}</code>` : '')
-          + (f.waveOnly ? `<br><span class="muted">${escHtml(r.waveNoLocation)}</span>` : '') + more;
-        const evidence = (f.screenshot ? `<img class="evidence-img" src="${f.screenshot}" alt="${escHtml(r.shotAlt(f.title))}">` : '')
-          + (ex && ex.html ? `<pre class="evidence-code"><code>${escHtml(ex.html)}</code></pre>` : '')
-          || `<span class="muted">${escHtml(f.waveOnly ? r.waveNoEvidence : r.noEvidence)}</span>`;
-        return `
-          <article class="finding" aria-labelledby="finding-${i}">
-            <table class="finding-table">
-              <caption class="sr-only">${escHtml(r.findingCaption(i + 1))}</caption>
-              <thead><tr><th scope="col" id="finding-${i}" colspan="2">
-                <span class="finding-num">${i + 1}.</span> ${escHtml(f.title)}
-                <span class="sev-badge sev--${f.severity}">${escHtml(r.sev[f.severity])}</span>
-              </th></tr></thead>
-              <tbody>
-                <tr><th scope="row">${r.f.wcag}</th><td>${wcagCell(f.wcag)}</td></tr>
-                <tr><th scope="row">${r.f.location}</th><td>${location}</td></tr>
-                <tr><th scope="row">${r.f.description}</th><td>${escHtml(f.description)} <span class="muted">(<code>${escHtml(f.rule)}</code>)</span></td></tr>
-                <tr><th scope="row">${r.f.evidence}</th><td>${evidence}</td></tr>
-                <tr><th scope="row">${r.f.impact}</th><td>${escHtml(impactFor(f.wcag))}</td></tr>
-                <tr><th scope="row">${r.f.severity}</th><td>${escHtml(r.sev[f.severity])}</td></tr>
-                <tr><th scope="row">${r.f.fix}</th><td>${fixCell(f)}</td></tr>
-                <tr><th scope="row">${r.f.foundBy}</th><td>${escHtml(f.tools.join(', '))}</td></tr>
-              </tbody>
-            </table>
-          </article>`;
-      }).join('');
+      const details = findings.map(findingCard).join('');
 
       el.innerHTML = `
         <div class="report-summary">
@@ -1461,13 +1514,112 @@
       el.hidden = false;
       document.getElementById('tool-details-heading').hidden = false;
       document.querySelector('[role="dialog"]').classList.add('has-report');
-      let site = pageUrl;
-      try { site = new URL(pageUrl).host; } catch { /* keep the address as typed */ }
+      setReportFooter(pageUrl);
+    }
+
+    function hostOf(url) {
+      try { return new URL(url).host; } catch { return url; }  // keep the address as typed
+    }
+
+    function setReportFooter(url) {
+      const r = t('rep');
+      const site = hostOf(url);
       const q = str => '"' + String(str).replace(/["\\\n]/g, ' ') + '"';
       document.getElementById('page-footer').textContent =
         `@page { @bottom-left { content: ${q(r.footer(site))}; font: 9pt "IBM Plex Sans", sans-serif; color: #4b5563; padding-left: 3rem; }
                  @bottom-right { content: ${q(r.pageOf[0])} counter(page) ${q(r.pageOf[1])} counter(pages);
                    font: 9pt "IBM Plex Sans", sans-serif; color: #4b5563; padding-right: 3rem; } }`;
+    }
+
+    // ---------------------------------------------------------------
+    // Site report: drawn by site_report.py in headless Chromium and saved as a PDF.
+    // One finding per rule across the site, with the pages it was found on.
+    // ---------------------------------------------------------------
+    function buildSiteFindings(site) {
+      return (site.findings || []).map(x => {
+        const base = { rule: x.rule, examples: x.example ? [x.example] : [], screenshot: x.screenshot,
+          screenshotPage: x.screenshot_page, pages: x.pages, pageCount: x.page_count, count: x.instances,
+          fix: (x.example && x.example.failure_summary) || '', description: x.description };
+        if (x.tool === 'axe') {
+          return { ...base, title: x.title, wcag: x.wcag || [], severity: AXE_SEV[x.impact] || 'low',
+            link: x.help_url, tools: ['axe-core'].concat(x.also_lighthouse ? ['Lighthouse'] : []) };
+        }
+        if (x.tool === 'lighthouse') {
+          const d = mdText(x.description);
+          return { ...base, title: x.title, description: d.text, wcag: [], severity: 'medium',
+            link: d.link, tools: ['Lighthouse'] };
+        }
+        return { ...base, title: x.title, wcag: (WAVE_WCAG[x.rule] || '').split('; ').filter(Boolean),
+          severity: 'high', link: 'https://wave.webaim.org/', tools: ['WAVE'], waveOnly: true, examples: [] };
+      }).sort((a, b) => (SEV_RANK[a.severity] - SEV_RANK[b.severity])
+        || (b.pageCount - a.pageCount) || ((b.count || 0) - (a.count || 0)));
+    }
+
+    function renderSiteFindings(site, today) {
+      const r = t('rep');
+      const sm = site.summary || {};
+      const findings = buildSiteFindings(site);
+      const rows = [[r.pagesRow, escHtml(r.sitePages(site.pages_done, site.pages_total))]];
+      if (sm.axe) rows.push(['axe-core', escHtml(r.axeSite(sm.axe.rules, sm.axe.pages_with_violations, sm.axe.pages, sm.axe.elements))]);
+      if (sm.lighthouse) rows.push(['Lighthouse', escHtml(r.lhSite(sm.lighthouse.pages, sm.lighthouse.average, sm.lighthouse.audits))]);
+      if (sm.wave) rows.push(['WAVE', escHtml(r.waveSite(sm.wave.pages, sm.wave.errors, sm.wave.contrast, sm.wave.alerts))]);
+      const bySev = { critical: 0, high: 0, medium: 0, low: 0 };
+      findings.forEach(f => { bySev[f.severity] += 1; });
+      const sevCells = Object.keys(bySev).map(k =>
+        `<div class="sev-count sev--${k}"><span class="sev-num">${bySev[k]}</span><span class="sev-label">${escHtml(r.sev[k])}</span></div>`).join('');
+      const types = Object.entries(site.templates || {}).map(([name, v]) => `
+        <tr><th scope="row">${escHtml(name)}</th><td class="num">${fmt(v.pages)}</td>
+        <td class="num">${fmt(v.pages_with_axe_violations)}</td><td class="num">${fmt(v.pages_with_errors)}</td></tr>`).join('');
+      const ec = r.ec;
+      const easy = (site.easy_checks || []).map(g => `
+        <section class="ec-group" aria-labelledby="ec-${escHtml(g.template)}">
+          <h4 class="ec-page" id="ec-${escHtml(g.template)}">${escHtml(r.ecPage(g.template))}</h4>
+          <p class="muted"><a href="${escHtml(g.url)}" target="_blank" rel="noopener noreferrer">${escHtml(g.url)}</a></p>
+          ${g.checks.map(easyItem).join('')}
+        </section>`).join('');
+
+      const el = document.getElementById('report-view');
+      el.classList.add('site-report');
+      el.innerHTML = `
+        <div class="report-summary">
+          <h3 class="report-heading">${r.summary}</h3>
+          <table class="summary-table">
+            <thead><tr><th scope="col">${r.tool}</th><th scope="col">${r.whatFound}</th></tr></thead>
+            <tbody>${rows.map(([tool, text]) => `<tr><th scope="row">${tool}</th><td>${text}</td></tr>`).join('')}</tbody>
+          </table>
+          <h3 class="sev-heading">${escHtml(r.findingsBySev(findings.length))}</h3>
+          <div class="sev-counts">${sevCells}</div>
+          <p class="site-note">${escHtml(r.rubric)} ${escHtml(r.siteRubric)}</p>
+          ${types ? `<h3 class="report-heading">${t('byType')}</h3>
+          <table class="summary-table types-table">
+            <thead><tr><th scope="col">${t('thPageType')}</th><th scope="col" class="num">${t('thPages')}</th>
+            <th scope="col" class="num">${t('thAxe')}</th><th scope="col" class="num">${t('thFailed')}</th></tr></thead>
+            <tbody>${types}</tbody></table>` : ''}
+          <p class="site-note">${escHtml(t('note'))}</p>
+        </div>
+        ${findings.length ? `<div class="report-details">
+          <h3 class="report-heading">${r.details(findings.length)}</h3>
+          ${findings.map(findingCard).join('')}
+        </div>` : `<p class="results-pass">&#10003; ${escHtml(r.none)}</p>`}
+        ${easy ? `<div class="report-easy">
+          <h3 class="report-heading">${ec.heading}</h3>
+          <p class="sev-intro">${escHtml(r.siteEcIntro)}</p>
+          ${easy}
+          ${easyCredit()}
+        </div>` : ''}
+        ${site.documents ? `<div class="report-docs"><h3 class="report-heading">${t('docs')}</h3>${renderDocuments(site.documents)}</div>` : ''}`;
+
+      const host = hostOf(site.site);
+      document.getElementById('results-url-display').textContent = host;
+      document.getElementById('print-url').textContent = host;
+      document.getElementById('print-date').textContent = new Date(`${today}T12:00:00`).toLocaleDateString(
+        LANG === 'fr' ? 'fr-FR' : 'en-GB', { year: 'numeric', month: 'short', day: 'numeric' });
+      document.getElementById('results-site').hidden = true;
+      document.getElementById('results-section').hidden = false;
+      el.hidden = false;
+      document.querySelector('[role="dialog"]').classList.add('has-report');
+      document.title = r.footer(host);
+      setReportFooter(site.site);
     }
 
     function setLang(lang) {
@@ -1665,6 +1817,7 @@
           <div class="file-buttons">
             ${Object.keys(files).map(k => `<button type="button" class="btn btn-secondary btn-small" data-csv="${escHtml(k)}"
               data-run="${escHtml(rep.run_id)}">${escHtml((t('saveCsv') || {})[k] || k)}</button>`).join('')}
+            <button type="button" class="btn btn-secondary btn-small" data-site-report="${escHtml(rep.run_id)}">${t('openReport')}</button>
             <button type="button" class="btn btn-secondary btn-small" data-reveal="${escHtml(rep.run_id)}">${t('openFolder')}</button>
           </div>
           <p class="file-hint">${t('savedCopy')} <code>${escHtml(rep.output_folder || '')}</code></p>
@@ -1799,6 +1952,20 @@
     siteReport.addEventListener('click', async e => {
       const csv = e.target.closest('button[data-csv]');
       if (csv) { saveCsv(csv.dataset.run, csv.dataset.csv); return; }
+      const report = e.target.closest('button[data-site-report]');
+      if (report) {
+        report.disabled = true;
+        status.textContent = t('makingReport');
+        try {
+          const out = await api(`/batch/${encodeURIComponent(report.dataset.siteReport)}/site-report`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ lang: LANG, client_name: clientNameInput.value.trim(),
+                                   client_logo: clientLogoDataUrl, open: true }) });
+          status.textContent = t('reportOpened', out.path);
+        } catch (err) { status.textContent = t('saveFailed', err.message); }
+        finally { report.disabled = false; }
+        return;
+      }
       const reveal = e.target.closest('button[data-reveal]');
       if (reveal) {
         try {

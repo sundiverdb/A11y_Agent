@@ -47,6 +47,7 @@ Add this to your MCP client's settings. In the Claude desktop app that file is `
 | `start_batch_audit` | Starts a background audit from a URL list or `sitemap_url`; with `check_pdfs` (on by default) it also checks the PDFs the pages link to |
 | `get_batch_status` | Shows progress |
 | `get_batch_report` | Summarizes results and writes `pages.csv`, `issues.csv` and, when PDFs were checked, `documents.csv` |
+| `make_site_report` | Writes `site-report.pdf` (or `rapport-site.pdf` in French) into the run's folder: a summary, one finding per issue with its pages, code and a screenshot, then the W3C Easy Checks |
 | `stop_batch_audit` | Stops after the current page |
 | `resume_batch_audit` | Continues a run, skipping saved pages |
 | `list_batch_audits` | Lists saved runs |
@@ -56,7 +57,7 @@ Add this to your MCP client's settings. In the Claude desktop app that file is `
 | `get_evaluation_guide` | Returns a methodology or heuristics document, such as the severity scale |
 | `get_wcag_criterion` | Returns one WCAG 2.2 success criterion's text, for annotating findings |
 
-Results are saved in `~/.a11y_agent/runs/<run_id>/`. Import the CSV files into Google Sheets or Excel.
+Results are saved in `~/.a11y_agent/runs/<run_id>/`. Import the CSV files into Google Sheets or Excel. To read through a site audit, use **Open report (PDF)** on the agent's page (or ask Claude to run `make_site_report`). The PDF has one finding per issue, with the pages it was found on, a code example and a screenshot from the first page where it appeared. The W3C Easy Checks run on one page of each page type (up to 5). Screenshots are kept in the run's `evidence` folder.
 
 ## Accessibility Considerations Toolkit
 

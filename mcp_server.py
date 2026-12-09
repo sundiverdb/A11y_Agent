@@ -27,7 +27,8 @@ server = MCPServer(
         "Automated accessibility audits with axe-core, WAVE and Lighthouse, and PDF checks with "
         "veraPDF (PDF/UA-1). Use audit_url for one page and check_pdf for one PDF. For many "
         "pages use start_batch_audit (it also checks the PDFs the pages link to), then poll "
-        "get_batch_status and read get_batch_report. WAVE uses paid credits, so keep its per-template sampling unless "
+        "get_batch_status and read get_batch_report; make_site_report then writes a PDF report "
+        "with screenshots the user can read through. WAVE uses paid credits, so keep its per-template sampling unless "
         "the user asks otherwise; check_wave_credits shows the balance. Automated results "
         "cover only part of WCAG: never present a "
         "clean result as conformance. For the checks automation misses, use list_access_topics "
@@ -139,6 +140,23 @@ def get_batch_report(run_id: str, top_issues: int = 20) -> dict[str, Any]:
         if state and state.get("credits_remaining") is not None:
             report["wave_credits_remaining"] = state["credits_remaining"]
     return report
+
+
+@server.tool()
+async def make_site_report(run_id: str, lang: str = "en", client_name: str = "") -> dict[str, Any]:
+    """Write a finished site audit's PDF report into its results folder and return the path.
+
+    The report has a summary, then one finding per issue across the site (pages it was
+    found on, a code example and a screenshot from the first page with it), then the W3C
+    Easy Checks run on one page of each page type. lang is "en" or "fr".
+    """
+    from site_report import write_site_report
+
+    run = manager.get(run_id)
+    if run.thread and run.thread.is_alive():
+        raise RuntimeError("This site audit is still running. Make the report when it ends.")
+    path = await asyncio.to_thread(write_site_report, run, lang, client_name)
+    return {"path": str(path)}
 
 
 @server.tool()

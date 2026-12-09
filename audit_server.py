@@ -24,6 +24,11 @@ Endpoints:
     GET  /batch/<run_id>/files/<name>
                                 Download pages.csv, issues.csv or documents.csv.
     POST /batch/<run_id>/reveal Open the run's results folder in Finder or File Explorer.
+    POST /batch/<run_id>/site-report
+                                {"lang": "en" or "fr", "client_name": "...", "client_logo":
+                                "data:image/...", "open": true}. Write the site report PDF (one
+                                finding per issue, with pages, code and a screenshot) into the
+                                run's folder, open it if asked, and return its path.
     GET  /credits               Last known WAVE credit balance (free; no WAVE request).
     GET  /                      The a11yagent.html page itself, so it works in every browser
                                 (Safari blocks pages opened from a file from calling this server).
@@ -48,8 +53,9 @@ PAGE = Path(__file__).resolve().parent / "a11yagent.html"
 HOST = "127.0.0.1"
 PORT = 5001
 MAX_BODY_BYTES = 1_000_000
+MAX_REPORT_BODY_BYTES = 8_000_000  # a site report request can carry the client's logo
 MAX_PDF_UPLOAD_BYTES = 100_000_000
-_RUN_PATH = re.compile(r"^/batch/([^/]+)(/report|/stop|/reveal)?$")
+_RUN_PATH = re.compile(r"^/batch/([^/]+)(/report|/stop|/reveal|/site-report)?$")
 _FILE_PATH = re.compile(r"^/batch/([^/]+)/files/(pages|issues|documents)\.csv$")
 
 manager = BatchManager()
@@ -84,7 +90,7 @@ def with_wave_credits(report: dict) -> dict:
 
 
 def reveal_folder(folder) -> dict:  # noqa: ANN001
-    """Open a results folder in Finder, File Explorer or the Linux file manager."""
+    """Open a results folder (or a file in it) with Finder, File Explorer or the Linux desktop."""
     import os
     import subprocess
 
@@ -95,6 +101,21 @@ def reveal_folder(folder) -> dict:  # noqa: ANN001
     else:
         subprocess.Popen(["xdg-open", str(folder)])
     return {"opened": str(folder)}
+
+
+def make_site_report(run_id: str, payload: dict) -> dict:
+    """Write a site audit's PDF report and, when asked, open it."""
+    from site_report import write_site_report
+
+    run = manager.get(run_id)
+    if run.thread and run.thread.is_alive():
+        raise RuntimeError("This site audit is still running. Make the report when it ends.")
+    path = write_site_report(run, lang=str(payload.get("lang") or "en"),
+                             client_name=str(payload.get("client_name") or "")[:200],
+                             client_logo=payload.get("client_logo") or None)
+    if payload.get("open"):
+        reveal_folder(path)
+    return {"path": str(path)}
 
 
 def check_one_pdf(payload: dict) -> dict:
@@ -162,7 +183,7 @@ class AuditHandler(BaseHTTPRequestHandler):
             self._send_csv(file_match[1], file_match[2])
             return
         match = _RUN_PATH.match(path.path)
-        if match and match[2] not in ("/stop", "/reveal"):
+        if match and match[2] not in ("/stop", "/reveal", "/site-report"):
             top = parse_qs(path.query).get("top", ["20"])[0]
             self._run_action(lambda: (with_wave_credits(manager.get(match[1]).report(int(top)))
                                       if match[2] else manager.get(match[1]).status()))
@@ -179,6 +200,11 @@ class AuditHandler(BaseHTTPRequestHandler):
             return
         if match and match[2] == "/reveal":
             self._run_action(lambda: reveal_folder(manager.get(match[1]).dir))
+            return
+        if match and match[2] == "/site-report":
+            payload = self._read_json(MAX_REPORT_BODY_BYTES)
+            if payload is not None:
+                self._run_action(lambda: make_site_report(match[1], payload))
             return
         if path == "/pdf/upload":
             self._upload_pdf()
@@ -250,9 +276,9 @@ class AuditHandler(BaseHTTPRequestHandler):
         self._respond(403, {"error": "Requests from this website are not allowed."})
         return False
 
-    def _read_json(self) -> dict | None:
+    def _read_json(self, limit: int = MAX_BODY_BYTES) -> dict | None:
         length = int(self.headers.get("Content-Length", 0) or 0)
-        if length > MAX_BODY_BYTES:
+        if length > limit:
             self._respond(413, {"error": "Request is too large."})
             return None
         try:

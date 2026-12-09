@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import os
 import re
-from typing import Any
+from typing import Any, Collection
 
 AXE_CDN = "https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.10.0/axe.min.js"
 
@@ -111,12 +111,14 @@ def _wcag_criteria(tags: list[str]) -> list[str]:
     return found
 
 
-def run_axe(url: str, screenshots: bool = False, easy_checks: bool = False) -> dict[str, Any]:
+def run_axe(url: str, screenshots: bool = False, easy_checks: bool = False,
+            skip_screenshots: Collection[str] = ()) -> dict[str, Any]:
     """Navigate to url with headless Chromium, inject axe-core, return results.
 
     Each violation lists its first few failing elements (selector, HTML, fix summary).
     With screenshots, the first element of each violation is also photographed with a
-    red outline (single-page audits only; site audits skip it to stay fast and small).
+    red outline. Site audits pass skip_screenshots, the rules already photographed on an
+    earlier page, so each kind of problem gets one picture per site.
     With easy_checks, the W3C WAI Easy Checks bookmarklets are run too, each on a fresh load
     of the page, and photographed for manual review (see auditors/easy_checks.py).
     """
@@ -161,7 +163,8 @@ def run_axe(url: str, screenshots: bool = False, easy_checks: bool = False) -> d
                 pictures: dict[str, str] = {}
                 if screenshots:
                     order = {"critical": 0, "serious": 1, "moderate": 2, "minor": 3}
-                    ranked = sorted(raw.get("violations", []),
+                    ranked = sorted((v for v in raw.get("violations", [])
+                                     if v.get("id") not in skip_screenshots),
                                     key=lambda v: order.get(v.get("impact"), 4))
                     for v in ranked[:MAX_SCREENSHOTS]:
                         first = _examples(v.get("nodes", []))[:1]

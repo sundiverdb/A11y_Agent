@@ -3,7 +3,9 @@
 
 from __future__ import annotations
 
+import base64
 import csv
+import inspect
 import json
 import os
 import re
@@ -29,6 +31,8 @@ MIN_DELAY_SECONDS = 0.5
 MAX_URLS = 5000
 MAX_PDFS = 50  # PDFs checked per run
 MAX_CHILD_SITEMAPS = 50
+MAX_EASY_CHECK_PAGES = 5  # pages (one per page type) that get the W3C Easy Checks
+EVIDENCE_DIR = "evidence"  # screenshots for the site report, inside the run folder
 MAX_SITEMAP_BYTES = 20_000_000
 RETRY_WAIT_SECONDS = 60.0
 MAX_CONSECUTIVE_BLOCKS = 5
@@ -105,6 +109,29 @@ def template_for(url: str) -> str:
     if parts[0] == "blogs":
         return "blogs/article" if len(parts) >= 3 else "blogs/landing"
     return parts[0] if len(parts) > 1 else "root-page"
+
+
+def easy_check_pages(urls: list[str], limit: int = MAX_EASY_CHECK_PAGES) -> list[str]:
+    """The first page of each page type, up to limit: where the Easy Checks run."""
+    chosen: dict[str, str] = {}
+    for url in urls:
+        if len(chosen) >= limit:
+            break
+        chosen.setdefault(template_for(url), url)
+    return list(chosen.values())
+
+
+def _accepts(runner: Callable[..., Any], name: str) -> bool:
+    """True when a runner takes a keyword argument (test doubles often take only the URL)."""
+    try:
+        params = inspect.signature(runner).parameters
+    except (TypeError, ValueError):
+        return False
+    return name in params or any(p.kind is p.VAR_KEYWORD for p in params.values())
+
+
+def _safe_name(text: str) -> str:
+    return re.sub(r"[^a-z0-9-]+", "-", text.lower()).strip("-")[:60] or "item"
 
 
 def _fetch_text(url: str) -> str:
@@ -379,14 +406,60 @@ class BatchRun:
                     writer.writerow({k: _safe_cell(v) for k, v in row.items()})
         return {k: str(v) for k, v in files.items()}
 
+    @property
+    def evidence_dir(self) -> Path:
+        """Screenshots kept for the site report."""
+        return self.dir / EVIDENCE_DIR
+
+    def _shot_rules(self) -> set[str]:
+        """Rules that already have a screenshot, so later pages skip them."""
+        if not self.evidence_dir.is_dir():
+            return set()
+        return {p.stem[len("rule-"):] for p in self.evidence_dir.glob("rule-*.jpg")}
+
+    def _save_image(self, data_url: str, name: str) -> str | None:
+        """Write a data-URL JPEG into the evidence folder; return its path in the run folder."""
+        if not isinstance(data_url, str) or not data_url.startswith("data:image/jpeg;base64,"):
+            return None
+        self.evidence_dir.mkdir(exist_ok=True)
+        path = self.evidence_dir / name
+        path.write_bytes(base64.b64decode(data_url.split(",", 1)[1]))
+        return f"{EVIDENCE_DIR}/{name}"
+
+    def _store_evidence(self, record: dict[str, Any]) -> None:
+        """Move screenshots out of the record into files, so results.jsonl stays small."""
+        axe = record.get("axe") or {}
+        for v in axe.get("violations") or []:
+            shot = v.pop("screenshot", None)
+            if shot:
+                saved = self._save_image(shot, f"rule-{_safe_name(v.get('id', ''))}.jpg")
+                if saved:
+                    v["screenshot_file"] = saved
+        checks = axe.get("easy_checks") or []
+        slug = _safe_name(template_for(record["url"]))
+        for check in checks:
+            shot = check.pop("screenshot", None)
+            if shot:
+                saved = self._save_image(shot, f"easy-{slug}-{_safe_name(check.get('id', ''))}.jpg")
+                if saved:
+                    check["screenshot_file"] = saved
+
     def _audit(self, url: str, tools: list[str],
-               runners: dict[str, Callable[[str], dict[str, Any]]]) -> dict[str, Any]:
+               runners: dict[str, Callable[[str], dict[str, Any]]],
+               evidence: bool = False, easy: bool = False) -> dict[str, Any]:
         record: dict[str, Any] = {"url": url}
         for tool in tools:
             try:
-                record[tool] = runners[tool](url)
+                runner = runners[tool]
+                if tool == "axe" and evidence and _accepts(runner, "skip_screenshots"):
+                    record[tool] = runner(url, screenshots=True, easy_checks=easy,
+                                          skip_screenshots=self._shot_rules())
+                else:
+                    record[tool] = runner(url)
             except Exception as exc:  # noqa: BLE001 - one bad page must not end the run
                 record[tool] = {"error": f"{type(exc).__name__}: {exc}"}
+        if evidence:
+            self._store_evidence(record)
         return record
 
     @staticmethod
@@ -422,6 +495,8 @@ class BatchRun:
         cfg = self.config()
         done = {r["url"] for r in self.records()}
         plan = plan_tools(cfg["urls"], cfg["tools"], cfg["sampled_per_template"])
+        evidence = bool(cfg.get("evidence")) and "axe" in cfg["tools"]
+        easy_pages = set(easy_check_pages(cfg["urls"])) if evidence else set()
         blocks = 0
         self.state = "running"
         try:
@@ -431,9 +506,10 @@ class BatchRun:
                     return
                 if url in done:
                     continue
-                record = self._audit(url, plan[url], runners)
+                options = {"evidence": evidence, "easy": url in easy_pages}
+                record = self._audit(url, plan[url], runners, **options)
                 if self._blocked(record) and not self.stop_event.wait(retry_wait):
-                    record = self._audit(url, plan[url], runners)
+                    record = self._audit(url, plan[url], runners, **options)
                 if self._blocked(record):
                     blocks += 1
                     if blocks >= MAX_CONSECUTIVE_BLOCKS:
@@ -577,11 +653,14 @@ class BatchManager:
                 self._launch_or_queue(self.runs[run_id])
 
     def create(self, urls: list[str], tools: list[str], delay_seconds: float,
-               sampled_per_template: int, check_pdfs: bool = True) -> dict[str, Any]:
+               sampled_per_template: int, check_pdfs: bool = True,
+               evidence: bool = True) -> dict[str, Any]:
         """Validate the request, save its settings and start the run.
 
         With check_pdfs, PDFs linked from the pages (and PDFs in the URL list) are
-        checked with veraPDF after the pages.
+        checked with veraPDF after the pages. With evidence, axe photographs the first
+        place each kind of problem appears, and the W3C Easy Checks run on one page of
+        each page type, for the site report PDF.
         """
         tools = validate_tools(tools)
         every = list(dict.fromkeys(validate_url(u) for u in urls))
@@ -600,7 +679,8 @@ class BatchManager:
             run.dir.mkdir(parents=True, exist_ok=False)
             config = {"urls": clean, "tools": tools, "sampled_per_template": sampled_per_template,
                       "delay_seconds": max(MIN_DELAY_SECONDS, delay_seconds),
-                      "check_pdfs": bool(check_pdfs), "pdf_urls": pdf_urls}
+                      "check_pdfs": bool(check_pdfs), "pdf_urls": pdf_urls,
+                      "evidence": bool(evidence)}
             (run.dir / "config.json").write_text(json.dumps(config, indent=2), encoding="utf-8")
             self.runs[run.run_id] = run
             self._launch_or_queue(run)
