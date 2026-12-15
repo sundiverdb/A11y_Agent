@@ -251,6 +251,7 @@ The WAVE API is used as the primary accessibility scanner:
 - Batch audits run on a background thread because MCP calls can time out. Results append to `~/.a11y_agent/runs/<run_id>/results.jsonl`, which makes runs resumable. Override the folder with `A11Y_AGENT_RUNS`.
 - WAVE and Lighthouse are sampled per template by default because WAVE uses paid credits.
 - `pages.csv` and `issues.csv` escape cells that could run as spreadsheet formulas, because page titles are untrusted.
+- `auditors/asqatasun_runner.py` runs RGAA page audits on a self-hosted Asqatasun 6 server: it starts `/api/v0/audit/page/run`, polls `/api/v0/audit/{id}` until COMPLETED or ERROR, then reads failed tests from `/{id}/tests`. Settings are the `ASQATASUN_*` lines in `.env.example`. It is a sampled tool and is not in the browser UI or the PDF site report yet.
 - `AXE_SCRIPT_PATH` loads a local copy of axe-core in place of the CDN copy.
 - `audit_server.py` and `proxy.py` accept browser requests only from `file://` pages and localhost.
 
