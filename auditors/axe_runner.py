@@ -7,6 +7,8 @@ import os
 import re
 from typing import Any, Collection
 
+from auditors.settle import settle_ms
+
 AXE_CDN = "https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.10.0/axe.min.js"
 
 PAGE_FACTS_JS = """() => {
@@ -140,8 +142,9 @@ def run_axe(url: str, screenshots: bool = False, easy_checks: bool = False,
             try:
                 # bypass_csp: a site's Content-Security-Policy would otherwise block axe.
                 page = browser.new_context(bypass_csp=True).new_page()
-                response = page.goto(url, wait_until="domcontentloaded", timeout=30_000)
-                page.wait_for_timeout(2000)  # let JS render after DOM load
+                response = page.goto(url, wait_until="load", timeout=30_000)
+                # Let scripts, fade-ins and overlays finish, so results don't vary by run.
+                page.wait_for_timeout(settle_ms())
                 facts = page.evaluate(PAGE_FACTS_JS)
                 status = response.status if response else None
                 headers = response.headers if response else {}

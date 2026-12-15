@@ -15,7 +15,8 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from batch import BatchRun, aggregate_issues, documents_summary, page_row, template_for
+from batch import (BatchRun, aggregate_issues, aim_summary, documents_summary, page_row,
+                   template_for)
 
 PAGE = Path(__file__).resolve().parent / "a11yagent.html"
 MAX_PAGES_LISTED = 10  # pages named under each finding; the CSVs have them all
@@ -126,7 +127,8 @@ def tool_summary(run: BatchRun) -> dict[str, Any]:
             return sum(((w.get("categories") or {}).get(category) or {}).get("count", 0) or 0
                        for w in wave)
         out["wave"] = {"pages": len(wave), "errors": total("error"),
-                       "contrast": total("contrast"), "alerts": total("alert")}
+                       "contrast": total("contrast"), "alerts": total("alert"),
+                       "aim": aim_summary(records, lowest=3)}
     return out
 
 

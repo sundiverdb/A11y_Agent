@@ -132,7 +132,9 @@ def get_batch_status(run_id: str) -> dict[str, Any]:
 def get_batch_report(run_id: str, top_issues: int = 20) -> dict[str, Any]:
     """Summarize results by template and issue, and write pages.csv and issues.csv.
 
-    When the run used WAVE, wave_credits_remaining is the balance after its last WAVE request.
+    When the run used WAVE, wave_credits_remaining is the balance after its last WAVE request,
+    and wave_aim gives WAVE's AIM score (1 to 10 against the WebAIM Million home pages, 5 about
+    average): the average, the range and the lowest pages. It is automated only, not conformance.
     """
     report = manager.get(run_id).report(top_issues)
     if "wave" in report.get("tools", []):

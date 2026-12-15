@@ -980,6 +980,11 @@
           lhSite: (n, s, a) => `${n} page${n === 1 ? '' : 's'} checked; average accessibility score ${s ?? '–'} out of 100; ${a} audit${a === 1 ? '' : 's'} failed`,
           waveSite: (n, e, c, a) => `${n} page${n === 1 ? '' : 's'} checked: ${e} error${e === 1 ? '' : 's'}, ${c} contrast error${c === 1 ? '' : 's'}, ${a} alert${a === 1 ? '' : 's'} (alerts are not listed below)`,
           siteRubric: 'WAVE and Lighthouse run on one page of each type unless every page was chosen.',
+          aimLabel: 'WAVE AIM score',
+          aimPage: s => `${s} out of 10`,
+          aimSite: (avg, lo, hi, n) => `Average ${avg} out of 10 across ${n} page${n === 1 ? '' : 's'} (lowest ${lo}, highest ${hi})`,
+          aimLowest: 'Lowest-scoring pages:',
+          aimAbout: 'WebAIM’s Accessibility IMpact score compares pages with a million home pages: 5 is about average, 10 among the best. It covers only what WAVE detects automatically, so it is not a conformance rating.',
           siteWhere: n => `Found on ${n} page${n === 1 ? '' : 's'}:`,
           morePages: n => `and ${n} more page${n === 1 ? '' : 's'}. The issues CSV lists them all.`,
           siteInstances: n => `${n} element${n === 1 ? '' : 's'} with this problem across the site.`,
@@ -1115,6 +1120,11 @@
           lhSite: (n, s, a) => `${n} page${n > 1 ? 's' : ''} vérifiée${n > 1 ? 's' : ''}${NB}; score d’accessibilité moyen ${s ?? '–'} sur 100${NB}; ${a} audit${a > 1 ? 's' : ''} en échec`,
           waveSite: (n, e, c, a) => `${n} page${n > 1 ? 's' : ''} vérifiée${n > 1 ? 's' : ''}${NB}: ${e} erreur${e > 1 ? 's' : ''}, ${c} erreur${c > 1 ? 's' : ''} de contraste, ${a} alerte${a > 1 ? 's' : ''} (les alertes ne sont pas détaillées ci-dessous)`,
           siteRubric: 'WAVE et Lighthouse sont lancés sur une page de chaque type, sauf si toutes les pages ont été choisies.',
+          aimLabel: 'Score AIM de WAVE',
+          aimPage: s => `${String(s).replace('.', ',')} sur 10`,
+          aimSite: (avg, lo, hi, n) => `Moyenne de ${String(avg).replace('.', ',')} sur 10 pour ${n} page${n > 1 ? 's' : ''} (minimum ${String(lo).replace('.', ',')}, maximum ${String(hi).replace('.', ',')})`,
+          aimLowest: `Pages avec les scores les plus bas${NB}:`,
+          aimAbout: `Le score AIM (Accessibility IMpact) de WebAIM compare les pages à un million de pages d’accueil${NB}: 5 correspond à la moyenne, 10 aux meilleures. Il ne couvre que ce que WAVE détecte automatiquement${NB}; ce n’est donc pas une attestation de conformité.`,
           siteWhere: n => `Trouvé sur ${n} page${n > 1 ? 's' : ''}${NB}:`,
           morePages: n => `et ${n} autre${n > 1 ? 's' : ''} page${n > 1 ? 's' : ''}. Le CSV des problèmes les liste toutes.`,
           siteInstances: n => `${n} élément${n > 1 ? 's' : ''} avec ce problème sur l’ensemble du site.`,
@@ -1487,6 +1497,8 @@
         const c = ok ? data.wave.categories : {};
         rows.push(['WAVE', !ok ? escHtml(data.wave.error || (data.wave.status && data.wave.status.error) || t('unknownError'))
           : escHtml(r.waveFound((c.error || {}).count || 0, (c.contrast || {}).count || 0, (c.alert || {}).count || 0))]);
+        const aim = ok && data.wave.statistics ? data.wave.statistics.AIMscore : null;
+        if (typeof aim === 'number') rows.push([escHtml(r.aimLabel), `${escHtml(r.aimPage(aim))}<br><span class="muted">${escHtml(r.aimAbout)}</span>`]);
       }
       const bySev = { critical: 0, high: 0, medium: 0, low: 0 };
       findings.forEach(f => { bySev[f.severity] += 1; });
@@ -1515,6 +1527,10 @@
       document.getElementById('tool-details-heading').hidden = false;
       document.querySelector('[role="dialog"]').classList.add('has-report');
       setReportFooter(pageUrl);
+    }
+
+    function hostPath(url) {
+      try { const u = new URL(url); return (u.pathname + u.search) || '/'; } catch { return url; }
     }
 
     function hostOf(url) {
@@ -1563,6 +1579,13 @@
       if (sm.axe) rows.push(['axe-core', escHtml(r.axeSite(sm.axe.rules, sm.axe.pages_with_violations, sm.axe.pages, sm.axe.elements))]);
       if (sm.lighthouse) rows.push(['Lighthouse', escHtml(r.lhSite(sm.lighthouse.pages, sm.lighthouse.average, sm.lighthouse.audits))]);
       if (sm.wave) rows.push(['WAVE', escHtml(r.waveSite(sm.wave.pages, sm.wave.errors, sm.wave.contrast, sm.wave.alerts))]);
+      if (sm.wave && sm.wave.aim) {
+        const a = sm.wave.aim;
+        const low = a.lowest_pages.map(p => `<li>${escHtml(hostPath(p.url))}: ${escHtml(fmt(p.aim))}</li>`).join('');
+        rows.push([escHtml(r.aimLabel), `${escHtml(r.aimSite(a.average, a.lowest_score, a.highest_score, a.pages))}`
+          + (low ? `<p>${escHtml(r.aimLowest)}</p><ul class="page-list">${low}</ul>` : '')
+          + `<span class="muted">${escHtml(r.aimAbout)}</span>`]);
+      }
       const bySev = { critical: 0, high: 0, medium: 0, low: 0 };
       findings.forEach(f => { bySev[f.severity] += 1; });
       const sevCells = Object.keys(bySev).map(k =>
@@ -1801,6 +1824,8 @@
       siteReport.innerHTML = `
         <p class="site-summary">${t('found', kinds(rep.unique_issues), pages(rep.pages_done))}
           ${rep.detail ? escHtml(rep.detail) : ''}</p>
+        ${rep.wave_aim ? `<p class="site-summary">${escHtml(t('rep').aimSite(rep.wave_aim.average, rep.wave_aim.lowest_score,
+            rep.wave_aim.highest_score, rep.wave_aim.pages))} <span class="muted">${escHtml(t('rep').aimAbout)}</span></p>` : ''}
         ${rep.wave_credits_remaining != null
           ? `<p class="results-credits site-credits">${t('creditsLeft', fmt(rep.wave_credits_remaining))}</p>` : ''}
         ${rows ? `<table class="site-table"><caption>${t('mostCommon')}</caption>

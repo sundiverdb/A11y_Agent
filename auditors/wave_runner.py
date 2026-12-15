@@ -56,7 +56,12 @@ def run_wave(url: str, reporttype: str = "2") -> dict[str, Any]:
             )
         }
 
-    query = urllib.parse.urlencode({"key": WAVE_API_KEY, "url": url, "reporttype": reporttype})
+    from auditors.settle import settle_ms
+
+    # evaldelay: WAVE waits this long after the page's last request before checking it.
+    # Its default, 250 ms, catches pages mid-change, so counts varied from run to run.
+    query = urllib.parse.urlencode({"key": WAVE_API_KEY, "url": url, "reporttype": reporttype,
+                                    "evaldelay": settle_ms()})
     wave_url = f"{WAVE_ENDPOINT}?{query}"
 
     try:

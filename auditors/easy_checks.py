@@ -17,6 +17,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from auditors.settle import settle_ms
+
 VENDOR = Path(__file__).resolve().parent.parent / "vendor" / "w3c-easy-checks"
 CREDIT = ("W3C WAI Easy Checks (https://www.w3.org/WAI/test-evaluate/easy-checks/). "
           "Bookmarklets adapted by Kevin White (W3C) from work by Paul Adam, Hinderling Volkart, "
@@ -61,6 +63,7 @@ def run_easy_checks(page: Any, url: str, timeout_ms: int = 30000) -> list[dict[s
                 "page": check["page"]}
         try:
             page.goto(url, wait_until="load", timeout=timeout_ms)
+            page.wait_for_timeout(settle_ms())  # let the page finish changing first
             page.evaluate("() => window.scrollTo(0, 0)")
             if check["id"] in _PREPARE:
                 page.evaluate(_PREPARE[check["id"]])

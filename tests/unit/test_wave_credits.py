@@ -71,3 +71,36 @@ def test_budget_warning_in_french() -> None:
     wave_credits.record(response(5))
     warning = wave_credits.budget_warning(10, lang="fr")
     assert warning and warning.startswith("Cet audit prévoit 10 requêtes WAVE")
+
+
+def test_settle_ms_default_env_and_limits(monkeypatch) -> None:
+    """The settling wait defaults to 2 s, follows A11Y_SETTLE_MS and stays within 0 to 10 s."""
+    from auditors import settle
+
+    monkeypatch.setattr("auditors.pdf_runner._env_file_value", lambda key: "")
+    monkeypatch.delenv("A11Y_SETTLE_MS", raising=False)
+    assert settle.settle_ms() == 2000
+    for raw, expected in (("500", 500), ("0", 0), ("99999", 10000), ("-5", 0), ("soon", 2000)):
+        monkeypatch.setenv("A11Y_SETTLE_MS", raw)
+        assert settle.settle_ms() == expected
+
+
+def test_wave_request_asks_for_the_settling_delay(monkeypatch) -> None:
+    """WAVE gets evaldelay, so it waits for the page to settle like the other tools."""
+    import io
+    import json as _json
+
+    from auditors import wave_runner
+
+    seen = {}
+
+    def fake_open(url, timeout=None, context=None):  # noqa: ANN001
+        seen["url"] = url
+        return io.BytesIO(_json.dumps({"status": {"success": True}}).encode())
+
+    monkeypatch.setattr(wave_runner, "WAVE_API_KEY", "k")
+    monkeypatch.setattr(wave_runner.urllib.request, "urlopen", fake_open)
+    monkeypatch.setattr(wave_runner.wave_credits, "record", lambda *a, **k: None)
+    monkeypatch.setenv("A11Y_SETTLE_MS", "1500")
+    wave_runner.run_wave("https://example.com/")
+    assert "evaldelay=1500" in seen["url"]

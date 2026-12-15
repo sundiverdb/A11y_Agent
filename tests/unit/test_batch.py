@@ -319,3 +319,21 @@ def test_site_findings_group_by_rule_and_merge_lighthouse() -> None:
     assert data["summary"]["lighthouse"]["average"] == 80
     assert data["summary"]["axe"] == {"pages": 12, "pages_with_violations": 12, "rules": 1,
                                       "elements": 24}
+
+
+def test_wave_aim_in_pages_csv_and_report() -> None:
+    """WAVE's AIM score goes into pages.csv and the report averages it and names the lowest."""
+    scores = {"https://x.com/a": 4.6, "https://x.com/b": 5.6, "https://x.com/c": 5.2}
+
+    def wave(url: str) -> dict[str, Any]:
+        return {"status": {"success": True}, "statistics": {"AIMscore": scores[url]},
+                "categories": {}}
+
+    manager = batch.BatchManager(runners={"axe": axe_ok, "wave": wave})
+    run = manager.get(manager.create(list(scores), ["axe", "wave"], 0, 0, check_pdfs=False)["run_id"])
+    wait(run)
+    assert [batch.page_row(r)["wave_aim"] for r in run.records()] == [4.6, 5.6, 5.2]
+    aim = run.report()["wave_aim"]
+    assert aim["average"] == 5.1 and aim["lowest_score"] == 4.6 and aim["highest_score"] == 5.6
+    assert aim["lowest_pages"][0] == {"url": "https://x.com/a", "aim": 4.6}
+    assert "wave_aim" in (run.dir / "pages.csv").read_text().splitlines()[0]

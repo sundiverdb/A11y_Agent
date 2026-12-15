@@ -43,7 +43,7 @@ PAGE_COLUMNS = [
     "url", "template", "status", "final_url", "title", "lang", "h1_count",
     "images_missing_alt", "noindex", "links_to_accessibility_statement",
     "axe_violations", "axe_critical", "axe_serious", "axe_moderate", "axe_minor",
-    "axe_needs_review", "axe_rules", "wave_errors", "wave_contrast", "wave_alerts",
+    "axe_needs_review", "axe_rules", "wave_errors", "wave_contrast", "wave_alerts", "wave_aim",
     "lighthouse_accessibility", "tools_run", "error",
 ]
 DOCUMENT_COLUMNS = [
@@ -209,6 +209,29 @@ def _wave_count(wave: dict[str, Any], category: str) -> Any:
     return wave.get("categories", {}).get(category, {}).get("count", "")
 
 
+def _wave_aim(wave: dict[str, Any]) -> float | None:
+    """WAVE's AIM score for the page: 1 to 10 against the WebAIM Million, 5 about average."""
+    score = (wave.get("statistics") or {}).get("AIMscore")
+    return float(score) if isinstance(score, (int, float)) else None
+
+
+def aim_summary(records: list[dict[str, Any]], lowest: int = 5) -> dict[str, Any] | None:
+    """Average WAVE AIM score across the pages WAVE checked, and the lowest-scoring pages."""
+    scores = [(s, r["url"]) for r in records
+              if (s := _wave_aim(r.get("wave") or {})) is not None]
+    if not scores:
+        return None
+    ranked = sorted(scores)
+    return {
+        "average": round(sum(s for s, _ in scores) / len(scores), 1),
+        "lowest_score": ranked[0][0], "highest_score": ranked[-1][0], "pages": len(scores),
+        "lowest_pages": [{"url": u, "aim": s} for s, u in ranked[:max(0, lowest)]],
+        "about": ("WAVE's Accessibility IMpact (AIM) score, 1 to 10, compared with the WebAIM "
+                  "Million home pages; 5 is about average. It is the automated part of WebAIM's "
+                  "AIM only, not a conformance rating."),
+    }
+
+
 def page_row(record: dict[str, Any]) -> dict[str, Any]:
     """Flatten one stored page result into a pages.csv row."""
     axe = record.get("axe") or {}
@@ -240,6 +263,7 @@ def page_row(record: dict[str, Any]) -> dict[str, Any]:
         "wave_errors": _wave_count(wave, "error"),
         "wave_contrast": _wave_count(wave, "contrast"),
         "wave_alerts": _wave_count(wave, "alert"),
+        "wave_aim": _wave_aim(wave) if _wave_aim(wave) is not None else "",
         "lighthouse_accessibility": (lighthouse.get("scores") or {}).get("accessibility", ""),
         "tools_run": "; ".join(t for t in VALID_TOOLS if t in record),
         "error": " | ".join(errors),
@@ -590,8 +614,10 @@ class BatchRun:
             item["pages_with_axe_violations"] += 1 if row["axe_violations"] else 0
             item["pages_with_errors"] += 1 if row["error"] else 0
         docs = self.pdf_records()
+        aim = aim_summary(records)
         return {
             **self.status(), "files": files, "templates": dict(by_template),
+            **({"wave_aim": aim} if aim else {}),
             "unique_issues": len(issues), "top_issues": issues[:max(0, top)],
             **({"documents": documents_summary(docs, top)} if docs else {}),
             "note": ("Automated tools catch only part of WCAG. Clean results do not show "
