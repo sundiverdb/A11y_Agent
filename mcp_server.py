@@ -24,7 +24,8 @@ from batch import (  # noqa: E402
 server = MCPServer(
     "a11y-agent",
     instructions=(
-        "Automated accessibility audits with axe-core, WAVE and Lighthouse, and PDF checks with "
+        "Automated accessibility audits with axe-core, WAVE, Lighthouse and Asqatasun (RGAA), "
+        "and PDF checks with "
         "veraPDF (PDF/UA-1). Use audit_url for one page and check_pdf for one PDF. For many "
         "pages use start_batch_audit (it also checks the PDFs the pages link to), then poll "
         "get_batch_status and read get_batch_report; make_site_report then writes a PDF report "
@@ -47,7 +48,10 @@ def _audit_one(url: str, tools: list[str]) -> dict[str, Any]:
 
 @server.tool()
 async def audit_url(url: str, tools: list[str] | None = None) -> dict[str, Any]:
-    """Audit one page. Tools: axe (default), wave (uses paid credits), lighthouse."""
+    """Audit one page. Tools: axe (default), wave (uses paid credits), lighthouse, asqatasun.
+
+    asqatasun runs an RGAA audit on the self-hosted Asqatasun server and can take minutes.
+    """
     clean = validate_url(url)
     chosen = validate_tools(tools or ["axe"])
     return await asyncio.to_thread(_audit_one, clean, chosen)
@@ -64,7 +68,7 @@ async def start_batch_audit(
 ) -> dict[str, Any]:
     """Start a background audit of a URL list or a sitemap, and return its run ID.
 
-    Axe runs on every page. WAVE and Lighthouse run on the first
+    Axe runs on every page. WAVE, Lighthouse and Asqatasun run on the first
     sampled_tools_per_template pages of each template; use 0 to run them on all pages.
     The result's planned_requests shows how many requests each tool will make.
     Only one audit runs at a time. If another is going, this one is queued (state
