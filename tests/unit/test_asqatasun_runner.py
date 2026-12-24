@@ -1,0 +1,107 @@
+"""Unit tests for the Asqatasun runner (no server needed)."""
+
+from __future__ import annotations
+
+import json
+import sys
+import urllib.error
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+import batch  # noqa: E402
+from auditors import asqatasun_runner as ar  # noqa: E402
+
+CFG = {"url": "http://asqa.test:8080", "user": "me@example.com", "password": "pw",
+       "contract_id": "1", "referential": "RGAA_4_1_2", "level": "AA"}
+
+AUDIT_DONE = {
+    "id": 7, "status": "COMPLETED", "referential": "RGAA_4_1_2", "referentialLevel": "AA",
+    "subject": {"mark": 72.73, "grade": "E", "repartitionBySolutionType": [
+        {"type": "PASSED", "number": 8}, {"type": "FAILED", "number": 3},
+        {"type": "NEED_MORE_INFO", "number": 29}]},
+}
+TESTS_CSV = ("Theme,Criteria,Test,Result\n"
+             "Images,1.1,1.1.1,FAILED\n"
+             "Images,1.2,1.2.1,PASSED\n"
+             "Couleurs,3.2,3.2.1,FAILED\n")
+
+
+def fake_server(answers, calls):
+    """Return a _request stand-in that replays answers and records each call."""
+    def fake(cfg, method, path, body=None):
+        calls.append((method, path, body))
+        return answers.pop(0)
+    return fake
+
+
+def test_not_configured(monkeypatch) -> None:
+    monkeypatch.setattr(ar, "settings", lambda: {**CFG, "password": ""})
+    assert "ASQATASUN_PASSWORD" in ar.run_asqatasun("https://a.test/")["error"]
+
+
+def test_runs_polls_and_reads_failed_tests(monkeypatch) -> None:
+    calls: list = []
+    monkeypatch.setattr(ar, "settings", lambda: CFG)
+    monkeypatch.setattr(ar, "_request", fake_server([
+        ("application/json", "7"),
+        ("application/json", json.dumps({"id": 7, "status": "PROCESSING"})),
+        ("application/json", json.dumps(AUDIT_DONE)),
+        ("text/csv", TESTS_CSV),
+    ], calls))
+    result = ar.run_asqatasun("https://a.test/", sleep=lambda s: None)
+    assert calls[0] == ("POST", "/api/v0/audit/page/run", {
+        "urls": ["https://a.test/"], "referential": "RGAA_4_1_2", "level": "AA",
+        "contractId": 1, "tags": ["a11y-agent"]})
+    assert calls[-1][1] == "/api/v0/audit/7/tests"
+    assert result["audit_id"] == 7 and result["mark"] == 72.73
+    assert result["counts"]["failed"] == 3 and result["counts"]["not_tested"] == 0
+    assert [t["test"] for t in result["failed_tests"]] == ["1.1.1", "3.2.1"]
+
+
+def test_audit_error_status(monkeypatch) -> None:
+    monkeypatch.setattr(ar, "settings", lambda: CFG)
+    monkeypatch.setattr(ar, "_request", fake_server([
+        ("application/json", "9"),
+        ("application/json", json.dumps({"id": 9, "status": "ERROR"})),
+    ], []))
+    assert "ERROR" in ar.run_asqatasun("https://a.test/")["error"]
+
+
+def test_timeout(monkeypatch) -> None:
+    monkeypatch.setattr(ar, "settings", lambda: CFG)
+    pending = ("application/json", json.dumps({"id": 5, "status": "PENDING"}))
+    monkeypatch.setattr(ar, "_request", fake_server([("application/json", "5")] + [pending] * 3,
+                                                    []))
+    ticks = iter([0.0, 1.0, ar.TIMEOUT_SECONDS + 1])
+    result = ar.run_asqatasun("https://a.test/", sleep=lambda s: None, clock=lambda: next(ticks))
+    assert "still PENDING" in result["error"] and result["audit_id"] == 5
+
+
+def test_bad_login_hint(monkeypatch) -> None:
+    monkeypatch.setattr(ar, "settings", lambda: CFG)
+
+    def deny(*args, **kwargs):
+        raise urllib.error.HTTPError("http://asqa.test", 401, "Unauthorized", None, None)
+
+    monkeypatch.setattr(ar, "_request", deny)
+    assert "ASQATASUN_PASSWORD" in ar.run_asqatasun("https://a.test/")["error"]
+
+
+def test_failed_tests_from_json() -> None:
+    rows = [{"theme": "Liens", "criterion": "6.1", "test": "6.1.1", "result": "FAILED"},
+            {"theme": "Liens", "criterion": "6.2", "test": "6.2.1", "result": "PASSED"}]
+    assert ar._failed_tests("application/json", json.dumps(rows)) == [
+        {"test": "6.1.1", "criterion": "6.1", "theme": "Liens"}]
+
+
+def test_batch_row_and_issues() -> None:
+    record = {"url": "https://a.test/", "asqatasun": {
+        "audit_id": 7, "mark": 72.73, "counts": {"failed": 2},
+        "failed_tests": [{"test": "1.1.1", "criterion": "1.1", "theme": "Images"}]}}
+    row = batch.page_row(record)
+    assert row["asqatasun_mark"] == 72.73 and row["asqatasun_failed"] == 2
+    assert row["asqatasun_audit_id"] == 7 and row["tools_run"] == "asqatasun"
+    issues = batch.aggregate_issues([record])
+    assert issues[0]["tool"] == "asqatasun" and issues[0]["rule"] == "1.1.1"
+    assert "asqatasun" in batch.SAMPLED_TOOLS and batch.validate_tools(["asqatasun"])

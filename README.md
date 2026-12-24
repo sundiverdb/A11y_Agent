@@ -21,6 +21,8 @@ cp .env.example a11y_agent.env   # then add your WAVE key
 
 Lighthouse is optional: `npm install -g lighthouse`.
 
+Asqatasun is optional. It runs RGAA audits on a self-hosted [Asqatasun](https://asqatasun.org/) server. Set `ASQATASUN_URL`, `ASQATASUN_USER` and `ASQATASUN_PASSWORD` in `a11y_agent.env` (see `.env.example`), then add `asqatasun` to the tools. The server loads the page itself, so it must be able to reach it. Each page takes a minute or more, so it is sampled per template like WAVE and Lighthouse.
+
 PDF checks are optional: install Java and [veraPDF](https://verapdf.org/software/) (Greenfield). The agent looks for
 `VERAPDF_PATH` (environment or `a11y_agent.env`), then `verapdf` on the PATH, then `~/verapdf/verapdf`
 (`verapdf.bat` on Windows). Without it, PDF checks are skipped with a note.

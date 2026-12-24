@@ -25,8 +25,9 @@ try:
 except ImportError:
     _SSL_CTX = None
 
-VALID_TOOLS = ("axe", "wave", "lighthouse")
-SAMPLED_TOOLS = ("wave", "lighthouse")  # paid or slow, so run per template by default
+VALID_TOOLS = ("axe", "wave", "lighthouse", "asqatasun")
+# paid or slow, so run per template by default
+SAMPLED_TOOLS = ("wave", "lighthouse", "asqatasun")
 MIN_DELAY_SECONDS = 0.5
 MAX_URLS = 5000
 MAX_PDFS = 50  # PDFs checked per run
@@ -44,7 +45,8 @@ PAGE_COLUMNS = [
     "images_missing_alt", "noindex", "links_to_accessibility_statement",
     "axe_violations", "axe_critical", "axe_serious", "axe_moderate", "axe_minor",
     "axe_needs_review", "axe_rules", "wave_errors", "wave_contrast", "wave_alerts", "wave_aim",
-    "lighthouse_accessibility", "tools_run", "error",
+    "lighthouse_accessibility", "asqatasun_mark", "asqatasun_failed", "asqatasun_audit_id",
+    "tools_run", "error",
 ]
 DOCUMENT_COLUMNS = [
     "pdf_url", "file_name", "found_on", "result", "failed_rules", "failed_checks", "wcag",
@@ -66,9 +68,11 @@ def default_runners() -> dict[str, Callable[[str], dict[str, Any]]]:
     """Import the auditors lazily so unused tools add no startup cost."""
     from auditors.axe_runner import run_axe
     from auditors.lighthouse_runner import run_lighthouse
+    from auditors.asqatasun_runner import run_asqatasun
     from auditors.wave_runner import run_wave
 
-    return {"axe": run_axe, "wave": run_wave, "lighthouse": run_lighthouse}
+    return {"axe": run_axe, "wave": run_wave, "lighthouse": run_lighthouse,
+            "asqatasun": run_asqatasun}
 
 
 def default_pdf_checker() -> Callable[[str], dict[str, Any]]:
@@ -238,6 +242,7 @@ def page_row(record: dict[str, Any]) -> dict[str, Any]:
     axe = record.get("axe") or {}
     wave = record.get("wave") or {}
     lighthouse = record.get("lighthouse") or {}
+    asqa = record.get("asqatasun") or {}
     page = axe.get("page") or {}
     violations = axe.get("violations") or []
     impact = _impact_counts(violations)
@@ -266,6 +271,9 @@ def page_row(record: dict[str, Any]) -> dict[str, Any]:
         "wave_alerts": _wave_count(wave, "alert"),
         "wave_aim": _wave_aim(wave) if _wave_aim(wave) is not None else "",
         "lighthouse_accessibility": (lighthouse.get("scores") or {}).get("accessibility", ""),
+        "asqatasun_mark": asqa.get("mark", "") if asqa.get("mark") is not None else "",
+        "asqatasun_failed": (asqa.get("counts") or {}).get("failed", ""),
+        "asqatasun_audit_id": asqa.get("audit_id", ""),
         "tools_run": "; ".join(t for t in VALID_TOOLS if t in record),
         "error": " | ".join(errors),
     }
@@ -350,6 +358,10 @@ def aggregate_issues(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
         lighthouse = (record.get("lighthouse") or {}).get("accessibility_failures") or []
         for failure in lighthouse:
             add("lighthouse", failure["id"], "failed", "", 1, failure.get("title", ""), "", url)
+        for test in (record.get("asqatasun") or {}).get("failed_tests") or []:
+            rule = test.get("test") or test.get("criterion") or "unknown"
+            add("asqatasun", rule, "failed", test.get("criterion", ""), 1,
+                test.get("theme", ""), "", url)
 
     order = {"critical": 0, "serious": 1, "error": 1, "contrast": 2, "failed": 2, "moderate": 3,
              "minor": 4}
