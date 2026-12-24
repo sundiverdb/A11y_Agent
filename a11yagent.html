@@ -989,6 +989,7 @@
           morePages: n => `and ${n} more page${n === 1 ? '' : 's'}. The issues CSV lists them all.`,
           siteInstances: n => `${n} element${n === 1 ? '' : 's'} with this problem across the site.`,
           shotFrom: u => `Screenshot from ${u}`,
+          shotNeeded: 'Screenshot needed: the tool couldn’t take one, so capture it by hand.',
           siteEcIntro: 'These are the W3C WAI Easy Checks, run on one page of each page type. Each picture shows the page as the check displays it. They need a person to judge, so they are not counted as findings above.',
           ecPage: type => `Page type: ${type}`,
 
@@ -1129,6 +1130,7 @@
           morePages: n => `et ${n} autre${n > 1 ? 's' : ''} page${n > 1 ? 's' : ''}. Le CSV des problèmes les liste toutes.`,
           siteInstances: n => `${n} élément${n > 1 ? 's' : ''} avec ce problème sur l’ensemble du site.`,
           shotFrom: u => `Capture d’écran de ${u}`,
+          shotNeeded: `Capture d’écran à faire${NB}: l’outil n’a pas pu la prendre, il faut la faire à la main.`,
           siteEcIntro: 'Voici les Easy Checks du W3C WAI, appliqués à une page de chaque type. Chaque image montre la page telle que la vérification l’affiche. Elles demandent le jugement d’une personne : elles ne sont donc pas comptées dans les constats ci-dessus.',
           ecPage: type => `Type de page${NB}: ${type}`,
 
@@ -1453,7 +1455,11 @@
       const evidence = (f.screenshot ? `<img class="evidence-img" src="${f.screenshot}" alt="${escHtml(r.shotAlt(f.title))}">`
           + (f.screenshotPage ? `<p class="muted">${escHtml(r.shotFrom(f.screenshotPage))}</p>` : '') : '')
         + (ex && ex.html ? `<pre class="evidence-code"><code>${escHtml(ex.html)}</code></pre>` : '')
-        || `<span class="muted">${escHtml(f.waveOnly ? r.waveNoEvidence : r.noEvidence)}</span>`;
+        + (f.screenshotRequired && !f.screenshot ? `<p class="muted"><strong>${escHtml(r.shotNeeded)}</strong></p>` : '');
+      // Site reports leave the row out when there's nothing to show and nobody asked for a
+      // screenshot (screenshot_required in issues.csv); one-page reports explain the gap.
+      const evidenceRow = evidence ? `<tr><th scope="row">${r.f.evidence}</th><td>${evidence}</td></tr>`
+        : f.pages ? '' : `<tr><th scope="row">${r.f.evidence}</th><td><span class="muted">${escHtml(f.waveOnly ? r.waveNoEvidence : r.noEvidence)}</span></td></tr>`;
       return `
         <article class="finding" aria-labelledby="finding-${i}">
           <table class="finding-table">
@@ -1466,7 +1472,7 @@
               <tr><th scope="row">${r.f.wcag}</th><td>${wcagCell(f.wcag)}</td></tr>
               <tr><th scope="row">${r.f.location}</th><td>${location}</td></tr>
               <tr><th scope="row">${r.f.description}</th><td>${escHtml(f.description)} <span class="muted">(<code>${escHtml(f.rule)}</code>)</span></td></tr>
-              <tr><th scope="row">${r.f.evidence}</th><td>${evidence}</td></tr>
+              ${evidenceRow}
               <tr><th scope="row">${r.f.impact}</th><td>${escHtml(impactFor(f.wcag))}</td></tr>
               <tr><th scope="row">${r.f.severity}</th><td>${escHtml(r.sev[f.severity])}</td></tr>
               <tr><th scope="row">${r.f.fix}</th><td>${fixCell(f)}</td></tr>
@@ -1554,6 +1560,7 @@
     function buildSiteFindings(site) {
       return (site.findings || []).map(x => {
         const base = { rule: x.rule, examples: x.example ? [x.example] : [], screenshot: x.screenshot,
+          screenshotRequired: !!x.screenshot_required,
           screenshotPage: x.screenshot_page, pages: x.pages, pageCount: x.page_count, count: x.instances,
           fix: (x.example && x.example.failure_summary) || '', description: x.description };
         if (x.tool === 'axe') {

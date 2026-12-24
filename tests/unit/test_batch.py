@@ -337,3 +337,51 @@ def test_wave_aim_in_pages_csv_and_report() -> None:
     assert aim["average"] == 5.1 and aim["lowest_score"] == 4.6 and aim["highest_score"] == 5.6
     assert aim["lowest_pages"][0] == {"url": "https://x.com/a", "aim": 4.6}
     assert "wave_aim" in (run.dir / "pages.csv").read_text().splitlines()[0]
+
+
+def test_issues_csv_screenshot_columns_keep_edits() -> None:
+    """issues.csv names the screenshot, defaults screenshot_required to no, and keeps edits."""
+    import csv as _csv
+
+    import site_report
+
+    def axe(url: str, screenshots: bool = False, easy_checks: bool = False,
+            skip_screenshots: Any = ()) -> dict[str, Any]:
+        result = axe_ok(url)
+        if "image-alt" not in skip_screenshots:
+            result["violations"][0]["screenshot"] = JPEG
+        return result
+
+    def wave(url: str) -> dict[str, Any]:
+        return {"status": {"success": True}, "categories": {"error": {"count": 1, "items": {
+            "alt_missing": {"id": "alt_missing", "count": 1, "description": "Missing alt"}}}}}
+
+    manager = batch.BatchManager(runners={"axe": axe, "wave": wave})
+    run = manager.get(manager.create(["https://x.com/a"], ["axe", "wave"], 0, 0,
+                                     check_pdfs=False)["run_id"])
+    wait(run)
+    path = run.dir / "issues.csv"
+
+    def read() -> dict[str, dict[str, str]]:
+        with open(path, newline="", encoding="utf-8-sig") as handle:
+            return {r["rule"]: r for r in _csv.DictReader(handle)}
+
+    rows = read()
+    assert rows["image-alt"]["screenshot"] == "evidence/rule-image-alt.jpg"
+    assert rows["alt_missing"]["screenshot"] == ""
+    assert {r["screenshot_required"] for r in rows.values()} == {"no"}
+
+    # Someone marks the WAVE finding in a spreadsheet; the next export keeps it.
+    edited = list(read().values())
+    for row in edited:
+        if row["rule"] == "alt_missing":
+            row["screenshot_required"] = "Yes"
+    with open(path, "w", newline="", encoding="utf-8-sig") as handle:
+        writer = _csv.DictWriter(handle, fieldnames=list(edited[0]))
+        writer.writeheader()
+        writer.writerows(edited)
+    run.export()
+    assert read()["alt_missing"]["screenshot_required"] == "yes"
+    found = {f["rule"]: f for f in site_report.site_findings(run)}
+    assert found["alt_missing"]["screenshot_required"] is True
+    assert found["image-alt"]["screenshot_required"] is False

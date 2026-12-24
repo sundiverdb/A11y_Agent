@@ -52,8 +52,9 @@ DOCUMENT_COLUMNS = [
 ]
 ISSUE_COLUMNS = [
     "tool", "rule", "severity", "wcag", "pages_affected", "templates", "instances",
-    "description", "help_url", "sample_urls",
+    "description", "help_url", "sample_urls", "screenshot_required", "screenshot",
 ]
+REQUIRED_ANSWERS = ("yes", "no")
 
 
 def runs_root() -> Path:
@@ -415,7 +416,14 @@ class BatchRun:
         """Write pages.csv and issues.csv and return their paths."""
         records = self.records()
         files = {"pages": self.dir / "pages.csv", "issues": self.dir / "issues.csv"}
-        rows = {"pages": [page_row(r) for r in records], "issues": aggregate_issues(records)}
+        required = self.screenshot_required()  # keep what people typed in the last copy
+        issues = aggregate_issues(records)
+        for issue in issues:
+            shot = self.evidence_dir / f"rule-{_safe_name(issue['rule'])}.jpg"
+            issue["screenshot"] = (f"{EVIDENCE_DIR}/{shot.name}"
+                                   if issue["tool"] == "axe" and shot.is_file() else "")
+            issue["screenshot_required"] = required.get((issue["tool"], issue["rule"]), "no")
+        rows = {"pages": [page_row(r) for r in records], "issues": issues}
         columns = {"pages": PAGE_COLUMNS, "issues": ISSUE_COLUMNS}
         docs = self.pdf_records()
         if docs:
@@ -429,6 +437,26 @@ class BatchRun:
                 for row in rows[key]:
                     writer.writerow({k: _safe_cell(v) for k, v in row.items()})
         return {k: str(v) for k, v in files.items()}
+
+    def screenshot_required(self) -> dict[tuple[str, str], str]:
+        """The screenshot_required answers in issues.csv, keyed by (tool, rule).
+
+        People set them in a spreadsheet, so anything starting with y counts as "yes" and
+        anything else as "no". A missing file or column gives an empty answer set.
+        """
+        path = self.dir / "issues.csv"
+        answers: dict[tuple[str, str], str] = {}
+        try:
+            with open(path, newline="", encoding="utf-8-sig") as handle:
+                for row in csv.DictReader(handle):
+                    value = (row.get("screenshot_required") or "").strip().lower()
+                    tool = (row.get("tool") or "").lstrip("'")
+                    rule = (row.get("rule") or "").lstrip("'")
+                    if value:
+                        answers[(tool, rule)] = "yes" if value.startswith("y") else "no"
+        except (OSError, csv.Error):
+            pass
+        return answers
 
     @property
     def evidence_dir(self) -> Path:

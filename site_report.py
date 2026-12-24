@@ -87,6 +87,9 @@ def site_findings(run: BatchRun) -> list[dict[str, Any]]:
                     item["pages"].append(url)
                     item["instances"] += w.get("count", 0)
 
+    required = run.screenshot_required()
+    for key, item in found.items():
+        item["screenshot_required"] = required.get(key) == "yes"
     axe_rules = {rule for tool, rule in found if tool == "axe"}
     out = []
     for (tool, rule), item in found.items():
