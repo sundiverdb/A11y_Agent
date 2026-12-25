@@ -84,6 +84,30 @@ def _counts(subject: dict[str, Any]) -> dict[str, int]:
     return {t.lower(): int(found.get(t, 0)) for t in SOLUTION_TYPES}
 
 
+FAILED_CODES = {"nc", "f"}  # Asqatasun's CSV result codes for a failed test
+
+
+def _failed_tests_csv(text: str) -> list[dict[str, str]] | None:
+    """Read Asqatasun 6's CSV: Theme, Criteria, Test numbers, then one result column per URL.
+
+    Results are short codes (c, nc, na, nt, pq); a test failed when any URL has nc.
+    Returns None when the header is not that layout.
+    """
+    reader = csv.reader(io.StringIO(text))
+    header = next(reader, [])
+    if [h.strip().lower() for h in header[:3]] != ["theme", "criteria", "test"]:
+        return None
+    failed = []
+    for row in reader:
+        if len(row) < 4:
+            continue
+        theme, criterion, test = (c.strip() for c in row[:3])
+        if any(code.strip().lower() in FAILED_CODES for code in row[3:]):
+            failed.append({"test": f"{theme}.{criterion}.{test}",
+                           "criterion": f"{theme}.{criterion}", "theme": theme})
+    return failed
+
+
 def _failed_tests(content_type: str, text: str) -> list[dict[str, str]]:
     """Pick the failed tests out of the /tests answer, which may be JSON or CSV."""
     rows: list[dict[str, Any]] = []
@@ -91,6 +115,9 @@ def _failed_tests(content_type: str, text: str) -> list[dict[str, str]]:
         data = json.loads(text)
         rows = data if isinstance(data, list) else data.get("tests") or []
     else:
+        found = _failed_tests_csv(text)
+        if found is not None:
+            return found
         rows = list(csv.DictReader(io.StringIO(text)))
     failed = []
     for row in rows:
