@@ -128,9 +128,15 @@ def run_asqatasun(url: str, sleep: Callable[[float], None] = time.sleep,
         audit_id = int(json.loads(text))
         deadline = clock() + TIMEOUT_SECONDS
         while True:
-            _, text = _request(cfg, "GET", f"{API_PREFIX}/{audit_id}")
-            audit = json.loads(text)
-            status = audit.get("status", "")
+            try:
+                _, text = _request(cfg, "GET", f"{API_PREFIX}/{audit_id}")
+                audit = json.loads(text)
+                status = audit.get("status", "")
+            except urllib.error.HTTPError as exc:
+                # Asqatasun answers 404 for an audit until its results are saved.
+                if exc.code != 404:
+                    raise
+                audit, status = {}, "PENDING"
             if status in (DONE, FAILED):
                 break
             if clock() >= deadline:

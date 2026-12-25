@@ -105,3 +105,20 @@ def test_batch_row_and_issues() -> None:
     issues = batch.aggregate_issues([record])
     assert issues[0]["tool"] == "asqatasun" and issues[0]["rule"] == "1.1.1"
     assert "asqatasun" in batch.SAMPLED_TOOLS and batch.validate_tools(["asqatasun"])
+
+
+def test_404_while_running_keeps_polling(monkeypatch) -> None:
+    """Asqatasun 6 answers 404 for an audit until its results are saved."""
+    monkeypatch.setattr(ar, "settings", lambda: CFG)
+    answers = [("application/json", "2"), "404",
+               ("application/json", json.dumps(AUDIT_DONE)), ("text/csv", TESTS_CSV)]
+
+    def fake(cfg, method, path, body=None):
+        answer = answers.pop(0)
+        if answer == "404":
+            raise urllib.error.HTTPError(path, 404, "", None, None)
+        return answer
+
+    monkeypatch.setattr(ar, "_request", fake)
+    result = ar.run_asqatasun("https://a.test/", sleep=lambda s: None)
+    assert result["mark"] == 72.73 and len(result["failed_tests"]) == 2
