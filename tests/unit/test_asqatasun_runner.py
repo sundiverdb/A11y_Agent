@@ -21,10 +21,10 @@ AUDIT_DONE = {
         {"type": "PASSED", "number": 8}, {"type": "FAILED", "number": 3},
         {"type": "NEED_MORE_INFO", "number": 29}]},
 }
-TESTS_CSV = ("Theme,Criteria,Test,Result\n"
-             "Images,1.1,1.1.1,FAILED\n"
-             "Images,1.2,1.2.1,PASSED\n"
-             "Couleurs,3.2,3.2.1,FAILED\n")
+TESTS_CSV = ('"Theme","Criteria","Test","https://a.test/"\n'
+             "1,1,1,nc\n"
+             "1,2,1,c\n"
+             "3,2,1,nc\n")
 
 
 def fake_server(answers, calls):
@@ -105,3 +105,31 @@ def test_batch_row_and_issues() -> None:
     issues = batch.aggregate_issues([record])
     assert issues[0]["tool"] == "asqatasun" and issues[0]["rule"] == "1.1.1"
     assert "asqatasun" in batch.SAMPLED_TOOLS and batch.validate_tools(["asqatasun"])
+
+
+def test_404_while_running_keeps_polling(monkeypatch) -> None:
+    """Asqatasun 6 answers 404 for an audit until its results are saved."""
+    monkeypatch.setattr(ar, "settings", lambda: CFG)
+    answers = [("application/json", "2"), "404",
+               ("application/json", json.dumps(AUDIT_DONE)), ("text/csv", TESTS_CSV)]
+
+    def fake(cfg, method, path, body=None):
+        answer = answers.pop(0)
+        if answer == "404":
+            raise urllib.error.HTTPError(path, 404, "", None, None)
+        return answer
+
+    monkeypatch.setattr(ar, "_request", fake)
+    result = ar.run_asqatasun("https://a.test/", sleep=lambda s: None)
+    assert result["mark"] == 72.73 and len(result["failed_tests"]) == 2
+
+
+def test_failed_tests_from_asqatasun6_csv() -> None:
+    """Asqatasun 6 sends theme, criterion and test numbers, then a result code per URL."""
+    text = ('"Theme","Criteria","Test","https://example.com/"\n'
+            "1,1,1,na\n1,1,5,pq\n3,2,1,nc\n8,3,1,c\n8,10,1,nc\n")
+    assert ar._failed_tests("text/csv", text) == [
+        {"test": "3.2.1", "criterion": "3.2", "theme": "3"},
+        {"test": "8.10.1", "criterion": "8.10", "theme": "8"},
+    ]
+    assert ar._failed_tests("text/csv", '"Theme","Criteria","Test","u"\n1,1,1,c\n') == []
