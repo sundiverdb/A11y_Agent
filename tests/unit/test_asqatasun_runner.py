@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import batch  # noqa: E402
 from auditors import asqatasun_runner as ar  # noqa: E402
+from auditors import rgaa  # noqa: E402
 
 CFG = {"url": "http://asqa.test:8080", "user": "me@example.com", "password": "pw",
        "contract_id": "1", "referential": "RGAA_4_1_2", "level": "AA"}
@@ -57,6 +58,8 @@ def test_runs_polls_and_reads_failed_tests(monkeypatch) -> None:
     assert result["audit_id"] == 7 and result["mark"] == 72.73
     assert result["counts"]["failed"] == 3 and result["counts"]["not_tested"] == 0
     assert [t["test"] for t in result["failed_tests"]] == ["1.1.1", "3.2.1"]
+    assert result["failed_tests"][0]["title"].startswith("Chaque image (balise <img>")
+    assert result["failed_tests"][0]["help_url"] == rgaa.TESTS_URL + "#1.1.1"
 
 
 def test_audit_error_status(monkeypatch) -> None:
@@ -133,3 +136,13 @@ def test_failed_tests_from_asqatasun6_csv() -> None:
         {"test": "8.10.1", "criterion": "8.10", "theme": "8"},
     ]
     assert ar._failed_tests("text/csv", '"Theme","Criteria","Test","u"\n1,1,1,c\n') == []
+
+
+def test_issues_carry_rgaa_title_and_link() -> None:
+    test = {"test": "6.1.1", "criterion": "6.1", "theme": "6",
+            **rgaa.describe("RGAA_4_1_2", "6.1.1")}
+    issue = batch.aggregate_issues([
+        {"url": "https://a.test/", "asqatasun": {"failed_tests": [test]}}])[0]
+    assert issue["rule"] == "6.1.1"
+    assert issue["description"].startswith("Chaque lien texte vérifie-t-il")
+    assert issue["help_url"].endswith("/methode/criteres-et-tests/#6.1.1")
