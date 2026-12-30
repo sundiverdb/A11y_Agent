@@ -7,6 +7,7 @@ import os
 import re
 from typing import Any, Collection
 
+import netguard
 from auditors.settle import settle_ms
 
 AXE_CDN = "https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.10.0/axe.min.js"
@@ -138,7 +139,7 @@ def run_axe(url: str, screenshots: bool = False, easy_checks: bool = False,
 
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
+            browser = p.chromium.launch(headless=True, **netguard.browser_options())
             try:
                 # bypass_csp: a site's Content-Security-Policy would otherwise block axe.
                 page = browser.new_context(bypass_csp=True).new_page()

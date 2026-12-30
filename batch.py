@@ -18,6 +18,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+import netguard
+
 try:
     import certifi
 
@@ -141,7 +143,7 @@ def _safe_name(text: str) -> str:
 
 def _fetch_text(url: str) -> str:
     request = urllib.request.Request(url, headers={"User-Agent": "A11y-Agent/1.0"})
-    with urllib.request.urlopen(request, timeout=30, context=_SSL_CTX) as response:
+    with netguard.open_url(request, timeout=30, context=_SSL_CTX) as response:
         return response.read(MAX_SITEMAP_BYTES).decode("utf-8", "replace")
 
 
@@ -379,12 +381,12 @@ def aggregate_issues(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
 class BatchRun:
     """One audit run stored on disk, so it can be stopped and resumed."""
 
-    def __init__(self, run_id: str) -> None:
+    def __init__(self, run_id: str, root: Path | None = None) -> None:
         """Bind to a run directory after checking the ID can't escape the runs folder."""
         if not _RUN_ID.match(run_id):
             raise ValueError(f"Invalid run ID: {run_id!r}.")
         self.run_id = run_id
-        self.dir = runs_root() / run_id
+        self.dir = (root or runs_root()) / run_id
         self.stop_event = threading.Event()
         self.thread: threading.Thread | None = None
         self.state = "idle"
@@ -670,8 +672,9 @@ class BatchManager:
     computer; runs started while another is going wait in a queue and start in order."""
 
     def __init__(self, runners: dict[str, Callable[[str], dict[str, Any]]] | None = None,
-                 retry_wait: float = RETRY_WAIT_SECONDS) -> None:
-        """Store optional runner overrides for tests."""
+                 retry_wait: float = RETRY_WAIT_SECONDS, root: Path | None = None) -> None:
+        """Store optional runner overrides for tests, and a runs folder other than the default."""
+        self.root = root
         self.runners = runners
         self.retry_wait = retry_wait
         self.runs: dict[str, BatchRun] = {}
@@ -680,7 +683,7 @@ class BatchManager:
 
     def get(self, run_id: str) -> BatchRun:
         """Return a known run, loading it from disk if this process didn't start it."""
-        run = self.runs.get(run_id) or BatchRun(run_id)
+        run = self.runs.get(run_id) or BatchRun(run_id, self.root)
         if not (run.dir / "config.json").exists():
             raise ValueError(f"No audit run named {run_id!r}. Use list_batch_audits to see runs.")
         self.runs[run_id] = run
@@ -741,7 +744,7 @@ class BatchManager:
         with self.lock:
             host = urllib.parse.urlsplit((clean or pdf_urls)[0]).hostname or "site"
             stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
-            run = BatchRun(f"{host.lower()}-{stamp}")
+            run = BatchRun(f"{host.lower()}-{stamp}", self.root)
             run.dir.mkdir(parents=True, exist_ok=False)
             config = {"urls": clean, "tools": tools, "sampled_per_template": sampled_per_template,
                       "delay_seconds": max(MIN_DELAY_SECONDS, delay_seconds),
@@ -781,10 +784,12 @@ class BatchManager:
             run.thread.join(timeout=1)
         return run.status()
 
-    def list(self) -> list[dict[str, Any]]:
-        """Return the status of every saved run, newest last."""
-        root = runs_root()
+    def list(self, newest: int = 0) -> list[dict[str, Any]]:
+        """Return the status of every saved run by name, or of the newest few, newest first."""
+        root = self.root or runs_root()
         if not root.exists():
             return []
-        return [self.get(p.name).status() for p in sorted(root.iterdir())
-                if (p / "config.json").exists()]
+        names = [p.name for p in sorted(root.iterdir()) if (p / "config.json").exists()]
+        if newest:  # a run ID ends with its start time
+            names = sorted(names, key=lambda n: n[-15:], reverse=True)[:newest]
+        return [self.get(name).status() for name in names]

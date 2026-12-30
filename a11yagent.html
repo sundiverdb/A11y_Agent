@@ -443,6 +443,12 @@
     .pdf-links li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0;
       border-bottom: 1px solid #e5e7eb; font-size: 0.8125rem; word-break: break-all; }
     .pdf-links li span { flex: 1 1 240px; }
+    .shared-info { font-size: 0.875rem; line-height: 1.5; margin-bottom: 16px; }
+    .shared-info summary { cursor: pointer; padding: 4px 0; }
+    .shared-info ul { padding-left: 20px; }
+    .shared-info li { margin: 6px 0; }
+    .shared-info[hidden] { display: none; }
+    @media print { .shared-info { display: none; } }
     .btn-small { font-size: 0.8125rem; padding: 4px 10px; }
     .site-table code { white-space: nowrap; }
     .results-error { white-space: pre-line; }
@@ -724,6 +730,14 @@
           (<code>audit_server.py</code>) must be running on port&nbsp;5001.
         </p>
 
+        <div id="shared-info" class="shared-info" hidden>
+          <p id="shared-user"></p>
+          <details id="earlier">
+            <summary data-i18n="earlier">Your earlier site audits</summary>
+            <ul id="earlier-list"></ul>
+          </details>
+        </div>
+
         <fieldset id="mode-group">
           <legend data-i18n="modeLegend">What to audit</legend>
           <div class="check-item">
@@ -797,7 +811,7 @@
             <input type="checkbox" id="tool-wave" name="tools" value="wave" checked />
             <label for="tool-wave">
               WAVE API
-              <span class="label-hint" data-i18n="waveHint">Visual accessibility categories from WebAIM &mdash; requires WAVE_API_KEY in a11y_agent.env</span>
+              <span class="label-hint" id="wave-hint" data-i18n="waveHint">Visual accessibility categories from WebAIM &mdash; requires WAVE_API_KEY in a11y_agent.env</span>
             </label>
           </div>
 
@@ -1059,6 +1073,15 @@
         toolsLegend: 'Audit Tools',
         axeHint: 'Deep WCAG 2.1/2.2 violation scan via headless Chromium — requires Playwright',
         lhHint: 'Accessibility & performance scoring — requires Node.js and the lighthouse CLI',
+        descShared: 'Choose one page, a whole site or a PDF, enter the address, pick the tools, then select <strong>Audit page</strong>, <strong>Audit site</strong> or <strong>Check PDF</strong>.',
+        signedIn: who => `Signed in as ${who}. Other people who use this agent can’t see your results here.`,
+        earlier: 'Your earlier site audits', earlierNone: 'None yet.',
+        earlierItem: (site, when, done, total) => `${site}, ${when} (${done} of ${total} pages)`,
+        savedShared: 'Your results are kept on the shared agent. Open them again from Your earlier site audits, near the top of this page.',
+        waveHintShared: 'Visual accessibility categories from WebAIM. Not turned on for you, because it uses paid credits.',
+        waveHintSharedOn: 'Visual accessibility categories from WebAIM. Uses paid credits.',
+        noServerShared: 'Could not reach the shared agent. Check that Tailscale is connected, then try again.',
+        downloadReport: 'Download report (PDF)',
         waveHint: 'Visual accessibility categories from WebAIM — requires WAVE_API_KEY in a11y_agent.env',
         rgaaLabel: 'RGAA (Asqatasun)',
         rgaaHint: 'Checks the French accessibility standard, RGAA. Takes a minute or more per page.',
@@ -1213,6 +1236,15 @@
         toolsLegend: 'Outils d’audit',
         axeHint: 'Analyse approfondie des non-conformités WCAG 2.1/2.2 dans Chromium sans interface — nécessite Playwright',
         lhHint: 'Scores d’accessibilité et de performance — nécessite Node.js et l’outil lighthouse en ligne de commande',
+        descShared: `Choisissez une page, un site entier ou un PDF, saisissez l’adresse, sélectionnez les outils, puis choisissez <strong>Auditer la page</strong>, <strong>Auditer le site</strong> ou <strong>Vérifier le PDF</strong>.`,
+        signedIn: who => `Connecté en tant que ${who}. Les autres personnes qui utilisent cet agent ne voient pas vos résultats ici.`,
+        earlier: 'Vos audits de site précédents', earlierNone: 'Aucun pour le moment.',
+        earlierItem: (site, when, done, total) => `${site}, ${when} (${done} page${done > 1 ? 's' : ''} sur ${total})`,
+        savedShared: 'Vos résultats sont conservés sur l’agent partagé. Rouvrez-les depuis « Vos audits de site précédents », en haut de cette page.',
+        waveHintShared: 'Catégories d’accessibilité visuelles de WebAIM. Non activé pour vous, car il utilise des crédits payants.',
+        waveHintSharedOn: 'Catégories d’accessibilité visuelles de WebAIM. Utilise des crédits payants.',
+        noServerShared: 'Impossible de joindre l’agent partagé. Vérifiez que Tailscale est connecté, puis réessayez.',
+        downloadReport: 'Télécharger le rapport (PDF)',
         waveHint: 'Catégories d’accessibilité visuelles de WebAIM — nécessite WAVE_API_KEY dans a11y_agent.env',
         rgaaLabel: 'RGAA (Asqatasun)',
         rgaaHint: 'Vérifie les critères du RGAA. Compter une minute ou plus par page.',
@@ -1907,10 +1939,10 @@
           <div class="file-buttons">
             ${Object.keys(files).map(k => `<button type="button" class="btn btn-secondary btn-small" data-csv="${escHtml(k)}"
               data-run="${escHtml(rep.run_id)}">${escHtml((t('saveCsv') || {})[k] || k)}</button>`).join('')}
-            <button type="button" class="btn btn-secondary btn-small" data-site-report="${escHtml(rep.run_id)}">${t('openReport')}</button>
-            <button type="button" class="btn btn-secondary btn-small" data-reveal="${escHtml(rep.run_id)}">${t('openFolder')}</button>
+            <button type="button" class="btn btn-secondary btn-small" data-site-report="${escHtml(rep.run_id)}">${t(isShared() ? 'downloadReport' : 'openReport')}</button>
+            ${isShared() ? '' : `<button type="button" class="btn btn-secondary btn-small" data-reveal="${escHtml(rep.run_id)}">${t('openFolder')}</button>`}
           </div>
-          <p class="file-hint">${t('savedCopy')} <code>${escHtml(rep.output_folder || '')}</code></p>
+          <p class="file-hint">${isShared() ? escHtml(t('savedShared')) : `${t('savedCopy')} <code>${escHtml(rep.output_folder || '')}</code>`}</p>
         </div>
         <p class="site-note">${escHtml(t('note'))}</p>`;
       status.textContent = `${stateWord} ${t('found', kinds(rep.unique_issues), pages(rep.pages_done))} ${t('resultsBelow')}`;
@@ -1992,7 +2024,7 @@
         status.textContent = renderPdf(data) ? t('pdfDone') : t('pdfFailedStatus');
         exportBtn.hidden = false;
       } catch (err) {
-        const reason = err instanceof TypeError ? t('noServer', SERVER) : err.message;
+        const reason = err instanceof TypeError ? noServer() : err.message;
         el.innerHTML = `<p class="results-error">${escHtml(reason)}</p>`;
         status.textContent = t('pdfFailedStatus');
       } finally {
@@ -2051,7 +2083,15 @@
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ lang: LANG, client_name: clientNameInput.value.trim(),
                                    client_logo: clientLogoDataUrl, open: true }) });
-          status.textContent = t('reportOpened', out.path);
+          if (isShared()) {  // the report was made on another computer, so download it
+            const a = document.createElement('a');
+            a.href = `${SERVER}/batch/${encodeURIComponent(report.dataset.siteReport)}/site-report.pdf?lang=${LANG}`;
+            a.download = '';
+            document.body.appendChild(a); a.click(); a.remove();
+            status.textContent = t('downloading', out.file);
+          } else {
+            status.textContent = t('reportOpened', out.path);
+          }
         } catch (err) { status.textContent = t('saveFailed', err.message); }
         finally { report.disabled = false; }
         return;
@@ -2083,6 +2123,14 @@
       }
     }
 
+    function watchSite(runId) {
+      siteRunId = runId;
+      runBtn.textContent = t('auditing');
+      runBtn.disabled = true;
+      cancelBtn.textContent = t('stop');
+      pollTimer = setInterval(pollSite, 3000);
+    }
+
     async function runSite(sitemapUrl, tools) {
       ['axe', 'lighthouse', 'wave', 'asqatasun', 'pdf'].forEach(t => { document.getElementById(`results-${t}`).hidden = true; });
       siteBlock.hidden = false;
@@ -2110,13 +2158,10 @@
           (st.wave_credit_warning ? t('warning', st.wave_credit_warning) : '');
         lastAnnounced = 0;  // keep the start announcement; progress is announced from 25%
         showProgress(st);
-        runBtn.textContent = t('auditing');
-        runBtn.disabled = true;
-        cancelBtn.textContent = t('stop');
-        pollTimer = setInterval(pollSite, 3000);
+        watchSite(st.run_id);
       } catch (err) {
         const reason = err instanceof TypeError
-          ? t('noServer', SERVER)
+          ? noServer()
           : err.message;
         siteText.textContent = '';
         siteReport.innerHTML = `<p class="results-error">${escHtml(reason)}</p>`;
@@ -2248,10 +2293,72 @@
     }
 
     let serverConfig = null;
+    const isShared = () => Boolean(serverConfig && serverConfig.shared);
+    const noServer = () => (isShared() ? t('noServerShared') : t('noServer', SERVER));
     function showRgaaHint() {
       document.getElementById('rgaa-hint').textContent =
         t(serverConfig && !serverConfig.asqatasun ? 'rgaaHintOff' : 'rgaaHint');
+      if (!isShared()) return;
+      document.getElementById('dialog-desc').innerHTML = t('descShared');
+      document.getElementById('shared-info').hidden = false;
+      document.getElementById('shared-user').textContent = t('signedIn', serverConfig.user);
+      document.getElementById('wave-hint').textContent = t(serverConfig.wave ? 'waveHintSharedOn' : 'waveHintShared');
+      const wave = document.getElementById('tool-wave');
+      if (!serverConfig.wave) { wave.checked = false; wave.disabled = true; updateRunButton(); }
+      if (earlier.open) listEarlier();
     }
+
+    // On a shared agent people can't open the results folder, so list their saved site audits.
+    const earlier = document.getElementById('earlier');
+    const earlierList = document.getElementById('earlier-list');
+    async function listEarlier() {
+      try {
+        const { runs } = await api('/batches');
+        earlierList.innerHTML = runs.map(r => {
+          const [, site, y, mo, d, h, mi, s] = r.run_id.match(/^(.*)-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)$/) || [];
+          const when = site && new Date(Date.UTC(y, mo - 1, d, h, mi, s)).toLocaleString(
+            LANG === 'fr' ? 'fr-FR' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+          const label = site ? t('earlierItem', site, when, r.pages_done, r.pages_total) : r.run_id;
+          return `<li><button type="button" class="btn btn-secondary btn-small" data-earlier="${escHtml(r.run_id)}">${escHtml(label)}</button></li>`;
+        }).join('') || `<li>${escHtml(t('earlierNone'))}</li>`;
+      } catch (err) {
+        earlierList.innerHTML = `<li>${escHtml(err instanceof TypeError ? noServer() : err.message)}</li>`;
+      }
+    }
+    earlier.addEventListener('toggle', () => { if (earlier.open) listEarlier(); });
+    earlierList.addEventListener('click', async e => {
+      const btn = e.target.closest('button[data-earlier]');
+      if (!btn || siteRunId) return;  // one site audit is shown at a time
+      const id = btn.dataset.earlier;
+      btn.disabled = true;
+      try {
+        const st = await api(`/batch/${encodeURIComponent(id)}`);
+        ['axe', 'lighthouse', 'wave', 'asqatasun', 'pdf'].forEach(x => { document.getElementById(`results-${x}`).hidden = true; });
+        document.getElementById('report-view').hidden = true;
+        document.getElementById('tool-details-heading').hidden = true;
+        document.querySelector('[role="dialog"]').classList.remove('has-report');
+        const site = id.replace(/-\d{8}-\d{6}$/, '');
+        document.getElementById('results-url-display').textContent = site;
+        document.getElementById('print-url').textContent = site;
+        lastAudit = null;
+        resultsSection.hidden = false;
+        siteBlock.hidden = false;
+        siteWarning.hidden = true;
+        siteReport.innerHTML = '';
+        lastAnnounced = 0;
+        showProgress(st);
+        if (st.state === 'running' || st.state === 'queued') {
+          watchSite(id);
+        } else {
+          renderSiteReport(await api(`/batch/${encodeURIComponent(id)}/report?top=25`));
+        }
+        const heading = document.getElementById('results-heading');
+        heading.tabIndex = -1;
+        heading.focus();
+      } catch (err) {
+        status.textContent = err instanceof TypeError ? noServer() : err.message;
+      } finally { btn.disabled = false; }
+    });
     if (location.protocol.startsWith('http')) {
       api('/config').then(c => { serverConfig = c; showRgaaHint(); }).catch(() => { /* older server */ });
     }
@@ -2310,7 +2417,7 @@
         status.textContent = t('auditComplete');
         exportBtn.hidden = false;
       } catch (err) {
-        const reason = err instanceof TypeError ? t('noServer', SERVER) : err.message;
+        const reason = err instanceof TypeError ? noServer() : err.message;
         selectedTools.forEach(tool => {
           document.getElementById(`results-${tool}-content`).innerHTML =
             `<p class="results-error">${escHtml(reason)}</p>`;

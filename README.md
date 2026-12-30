@@ -102,6 +102,13 @@ Site audits use the same engine as the MCP batch tools: results are saved under
 `~/.a11y_agent/runs/`, the page shows progress and a summary, and **Stop audit** ends the run
 after the current page.
 
+## Share the agent with people you trust
+
+One Mac can run the agent for several people, who open it in a browser over [Tailscale](https://tailscale.com/)
+with a free HTTPS certificate. Only the people you list get in, each person sees only their own results, WAVE is off
+unless you allow it, and private network addresses are refused. The steps are in
+[Sharing the agent](Sharing%20the%20agent.md).
+
 ## Batch behavior
 
 - **Pacing:** one page at a time, with a 2-second delay by default.

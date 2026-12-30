@@ -234,4 +234,4 @@ def test_config_says_whether_asqatasun_is_set_up(server: str,
     from auditors import asqatasun_runner
 
     monkeypatch.setattr(asqatasun_runner, "configured", lambda: True)
-    assert call(server, "/config") == (200, {"asqatasun": True})
+    assert call(server, "/config") == (200, {"asqatasun": True, "shared": False})

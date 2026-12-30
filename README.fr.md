@@ -101,6 +101,13 @@ Les audits de site utilisent le même moteur que les outils d'audit par lots du 
 dans `~/.a11y_agent/runs/`, la page affiche l'avancement et un résumé, et **Arrêter l'audit** met fin à
 l'audit après la page en cours.
 
+## Partager l'agent avec des personnes de confiance
+
+Un seul Mac peut faire fonctionner l'agent pour plusieurs personnes, qui l'ouvrent dans un navigateur via
+[Tailscale](https://tailscale.com/) avec un certificat HTTPS gratuit. Seules les personnes de votre liste y ont accès,
+chacune ne voit que ses propres résultats, WAVE est désactivé sauf si vous l'autorisez, et les adresses de réseaux
+privés sont refusées. Les étapes sont dans [Partager l'agent](Sharing%20the%20agent.fr.md).
+
 ## Fonctionnement des audits par lots
 
 - **Rythme :** une page à la fois, avec un délai de 2 secondes par défaut.
