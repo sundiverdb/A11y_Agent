@@ -25,6 +25,8 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Callable
 
+from auditors import rgaa
+
 API_PREFIX = "/api/v0/audit"
 POLL_SECONDS = 5.0
 TIMEOUT_SECONDS = 600.0
@@ -183,8 +185,9 @@ def run_asqatasun(url: str, sleep: Callable[[float], None] = time.sleep,
             "counts": _counts(subject),
         }
         try:
-            result["failed_tests"] = _failed_tests(
-                *_request(cfg, "GET", f"{API_PREFIX}/{audit_id}/tests"))
+            failed = _failed_tests(*_request(cfg, "GET", f"{API_PREFIX}/{audit_id}/tests"))
+            result["failed_tests"] = [
+                {**t, **rgaa.describe(result["referential"], t["test"])} for t in failed]
         except (urllib.error.URLError, ValueError, csv.Error) as exc:
             result["failed_tests"] = []
             result["tests_error"] = f"Could not read the test list: {exc}"

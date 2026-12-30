@@ -51,6 +51,7 @@ async def audit_url(url: str, tools: list[str] | None = None) -> dict[str, Any]:
     """Audit one page. Tools: axe (default), wave (uses paid credits), lighthouse, asqatasun.
 
     asqatasun runs an RGAA audit on the self-hosted Asqatasun server and can take minutes.
+    Each failed test has its number, official French title and a link (help_url).
     """
     clean = validate_url(url)
     chosen = validate_tools(tools or ["axe"])

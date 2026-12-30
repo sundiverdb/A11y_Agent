@@ -361,7 +361,7 @@ def aggregate_issues(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
         for test in (record.get("asqatasun") or {}).get("failed_tests") or []:
             rule = test.get("test") or test.get("criterion") or "unknown"
             add("asqatasun", rule, "failed", test.get("criterion", ""), 1,
-                test.get("theme", ""), "", url)
+                test.get("title") or test.get("theme", ""), test.get("help_url", ""), url)
 
     order = {"critical": 0, "serious": 1, "error": 1, "contrast": 2, "failed": 2, "moderate": 3,
              "minor": 4}

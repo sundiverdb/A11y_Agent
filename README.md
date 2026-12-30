@@ -21,7 +21,7 @@ cp .env.example a11y_agent.env   # then add your WAVE key
 
 Lighthouse is optional: `npm install -g lighthouse`.
 
-Asqatasun is optional. It runs RGAA audits on a self-hosted [Asqatasun](https://asqatasun.org/) server. Set `ASQATASUN_URL`, `ASQATASUN_USER` and `ASQATASUN_PASSWORD` in `a11y_agent.env` (see `.env.example`), then add `asqatasun` to the tools. The server loads the page itself, so it must be able to reach it. Each page takes a minute or more, so it is sampled per template like WAVE and Lighthouse.
+Asqatasun is optional. It runs RGAA audits on a self-hosted [Asqatasun](https://asqatasun.org/) server. Set `ASQATASUN_URL`, `ASQATASUN_USER` and `ASQATASUN_PASSWORD` in `a11y_agent.env` (see `.env.example`), then add `asqatasun` to the tools. The server loads the page itself, so it must be able to reach it. Each page takes a minute or more, so it is sampled per template like WAVE and Lighthouse. Each failed test comes with its official RGAA title, in French, and a link to the test on the [official RGAA site](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/). That site only shows the current version, 4.1.2, so an RGAA 4.0 audit shows the 4.0 title but links to the matching 4.1.2 test.
 
 PDF checks are optional: install Java and [veraPDF](https://verapdf.org/software/) (Greenfield). The agent looks for
 `VERAPDF_PATH` (environment or `a11y_agent.env`), then `verapdf` on the PATH, then `~/verapdf/verapdf`
