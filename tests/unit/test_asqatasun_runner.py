@@ -146,3 +146,4 @@ def test_issues_carry_rgaa_title_and_link() -> None:
     assert issue["rule"] == "6.1.1"
     assert issue["description"].startswith("Chaque lien texte vérifie-t-il")
     assert issue["help_url"].endswith("/methode/criteres-et-tests/#6.1.1")
+    assert issue["wcag"] == "1.1.1; 2.4.4; 2.5.3"  # WCAG numbers, not RGAA's own

@@ -21,6 +21,8 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
+import netguard
+
 try:
     import certifi
 
@@ -114,7 +116,7 @@ def find_verapdf() -> str | None:
 def _download(url: str, folder: str) -> str:
     """Save a PDF from url into folder and return its path. Raises ValueError on problems."""
     request = urllib.request.Request(url, headers={"User-Agent": "A11y-Agent/1.0"})
-    with urllib.request.urlopen(request, timeout=DOWNLOAD_TIMEOUT, context=_SSL_CTX) as resp:
+    with netguard.open_url(request, timeout=DOWNLOAD_TIMEOUT, context=_SSL_CTX) as resp:
         data = resp.read(MAX_PDF_BYTES + 1)
     if len(data) > MAX_PDF_BYTES:
         raise ValueError(f"PDF is larger than {MAX_PDF_BYTES // 1_000_000} MB; check it by hand.")

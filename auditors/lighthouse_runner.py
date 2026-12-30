@@ -8,6 +8,8 @@ import shutil
 import subprocess
 from typing import Any
 
+import netguard
+
 
 def _lh_examples(audit: dict) -> list[dict[str, str]]:
     """The first few failing elements Lighthouse lists for an audit."""
@@ -44,7 +46,8 @@ def run_lighthouse(url: str) -> dict[str, Any]:
                 "--output=json",
                 "--output-path=stdout",
                 "--quiet",
-                "--chrome-flags=--headless --no-sandbox --disable-dev-shm-usage",
+                "--chrome-flags=--headless --no-sandbox --disable-dev-shm-usage"
+                + netguard.chrome_flags(),
             ],
             capture_output=True,
             text=True,

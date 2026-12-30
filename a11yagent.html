@@ -443,6 +443,12 @@
     .pdf-links li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0;
       border-bottom: 1px solid #e5e7eb; font-size: 0.8125rem; word-break: break-all; }
     .pdf-links li span { flex: 1 1 240px; }
+    .shared-info { font-size: 0.875rem; line-height: 1.5; margin-bottom: 16px; }
+    .shared-info summary { cursor: pointer; padding: 4px 0; }
+    .shared-info ul { padding-left: 20px; }
+    .shared-info li { margin: 6px 0; }
+    .shared-info[hidden] { display: none; }
+    @media print { .shared-info { display: none; } }
     .btn-small { font-size: 0.8125rem; padding: 4px 10px; }
     .site-table code { white-space: nowrap; }
     .results-error { white-space: pre-line; }
@@ -724,6 +730,14 @@
           (<code>audit_server.py</code>) must be running on port&nbsp;5001.
         </p>
 
+        <div id="shared-info" class="shared-info" hidden>
+          <p id="shared-user"></p>
+          <details id="earlier">
+            <summary data-i18n="earlier">Your earlier site audits</summary>
+            <ul id="earlier-list"></ul>
+          </details>
+        </div>
+
         <fieldset id="mode-group">
           <legend data-i18n="modeLegend">What to audit</legend>
           <div class="check-item">
@@ -797,13 +811,21 @@
             <input type="checkbox" id="tool-wave" name="tools" value="wave" checked />
             <label for="tool-wave">
               WAVE API
-              <span class="label-hint" data-i18n="waveHint">Visual accessibility categories from WebAIM &mdash; requires WAVE_API_KEY in a11y_agent.env</span>
+              <span class="label-hint" id="wave-hint" data-i18n="waveHint">Visual accessibility categories from WebAIM &mdash; requires WAVE_API_KEY in a11y_agent.env</span>
+            </label>
+          </div>
+
+          <div class="check-item">
+            <input type="checkbox" id="tool-asqatasun" name="tools" value="asqatasun" />
+            <label for="tool-asqatasun">
+              <span data-i18n="rgaaLabel">RGAA (Asqatasun)</span>
+              <span class="label-hint" id="rgaa-hint">Checks the French accessibility standard, RGAA. Takes a minute or more per page.</span>
             </label>
           </div>
         </fieldset>
 
         <fieldset id="sampling-group" hidden>
-          <legend data-i18n="samplingLegend">Where to run WAVE and Lighthouse</legend>
+          <legend data-i18n="samplingLegend">Where to run WAVE, Lighthouse and RGAA</legend>
           <div class="check-item">
             <input type="radio" id="sample-type" name="sampling" value="1" checked />
             <label for="sample-type">
@@ -934,6 +956,11 @@
           <div id="results-wave-content"></div>
         </div>
 
+        <div id="results-asqatasun" class="tool-result" hidden>
+          <h3 class="tool-result-heading" data-i18n="rgaaLabel">RGAA (Asqatasun)</h3>
+          <div id="results-asqatasun-content"></div>
+        </div>
+
         <div id="results-pdf" class="tool-result" hidden>
           <h3 class="tool-result-heading" data-i18n="pdfHeading">PDF (veraPDF)</h3>
           <div id="results-pdf-content"></div>
@@ -947,7 +974,6 @@
 
   <script>
     const SERVER    = location.protocol.startsWith('http') ? location.origin : 'http://127.0.0.1:5001';
-    const AUDIT_URL = `${SERVER}/audit`;
 
     // ── Language (English / Français) ───────────────
     const NB = ' ';  // no-break space before French : ; ? !
@@ -962,7 +988,7 @@
           waveFound: (e, c, a) => `${e} error${e === 1 ? '' : 's'}, ${c} contrast error${c === 1 ? '' : 's'}, ${a} alert${a === 1 ? '' : 's'} (alerts are not listed below)`,
           findingsBySev: n => `${n} finding${n === 1 ? '' : 's'} by severity`,
           sev: { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' },
-          rubric: 'Severity: axe’s impact rating (critical, serious, moderate, minor) becomes Critical, High, Medium, Low. WAVE errors and contrast errors are rated High; audits only Lighthouse reports are rated Medium. Confirm each finding by hand before it goes to a client.',
+          rubric: 'Severity: axe’s impact rating (critical, serious, moderate, minor) becomes Critical, High, Medium, Low. WAVE errors and contrast errors are rated High; audits only Lighthouse reports, and failed RGAA tests, are rated Medium. Confirm each finding by hand before it goes to a client.',
           details: n => `Detailed findings (${n})`, none: 'The automated tools reported no violations. Manual testing is still needed.',
           findingCaption: n => `Finding ${n}`, level: 'Level',
           f: { wcag: 'WCAG criterion', location: 'Location', description: 'Description', evidence: 'Evidence',
@@ -974,12 +1000,16 @@
           waveNoLocation: 'WAVE doesn’t report which element at this level. Open the page with the WAVE browser extension to see it.',
           waveNoEvidence: 'WAVE reports counts only. Use the WAVE browser extension to see the elements.',
           waveFix: 'Use the WAVE browser extension on this page to find each instance, then fix it as WAVE’s documentation describes.',
+          rgaaSite: (n, m, f) => `${n} page${n === 1 ? '' : 's'} checked; average score ${m ?? '–'} out of 100; ${f} RGAA test${f === 1 ? '' : 's'} failed`,
+          rgaaNoLocation: 'Asqatasun’s results don’t say which element failed. Open the audit in Asqatasun to see it.',
+          rgaaImpact: 'This test covers several WCAG criteria, so who is affected depends on what failed. Check the test and the page to judge.',
+          rgaaFix: 'Follow the official RGAA test (in French) to find and fix each instance.',
           seeGuidance: 'See the guidance below for how to fix it.', guidance: 'How to fix this',
           pagesRow: 'Pages', sitePages: (d, n) => `${d} of ${n} page${n === 1 ? '' : 's'} checked`,
           axeSite: (r, p, n, e) => `${r} rule${r === 1 ? '' : 's'} failed, on ${p} of ${n} page${n === 1 ? '' : 's'} (${e} element${e === 1 ? '' : 's'} in all)`,
           lhSite: (n, s, a) => `${n} page${n === 1 ? '' : 's'} checked; average accessibility score ${s ?? '–'} out of 100; ${a} audit${a === 1 ? '' : 's'} failed`,
           waveSite: (n, e, c, a) => `${n} page${n === 1 ? '' : 's'} checked: ${e} error${e === 1 ? '' : 's'}, ${c} contrast error${c === 1 ? '' : 's'}, ${a} alert${a === 1 ? '' : 's'} (alerts are not listed below)`,
-          siteRubric: 'WAVE and Lighthouse run on one page of each type unless every page was chosen.',
+          siteRubric: 'WAVE, Lighthouse and Asqatasun run on one page of each type unless every page was chosen.',
           aimLabel: 'WAVE AIM score',
           aimPage: s => `${s} out of 10`,
           aimSite: (avg, lo, hi, n) => `Average ${avg} out of 10 across ${n} page${n === 1 ? '' : 's'} (lowest ${lo}, highest ${hi})`,
@@ -1043,8 +1073,26 @@
         toolsLegend: 'Audit Tools',
         axeHint: 'Deep WCAG 2.1/2.2 violation scan via headless Chromium — requires Playwright',
         lhHint: 'Accessibility & performance scoring — requires Node.js and the lighthouse CLI',
+        descShared: 'Choose one page, a whole site or a PDF, enter the address, pick the tools, then select <strong>Audit page</strong>, <strong>Audit site</strong> or <strong>Check PDF</strong>.',
+        signedIn: who => `Signed in as ${who}. Other people who use this agent can’t see your results here.`,
+        earlier: 'Your earlier site audits', earlierNone: 'None yet.',
+        earlierItem: (site, when, done, total) => `${site}, ${when} (${done} of ${total} pages)`,
+        savedShared: 'Your results are kept on the shared agent. Open them again from Your earlier site audits, near the top of this page.',
+        waveHintShared: 'Visual accessibility categories from WebAIM. Not turned on for you, because it uses paid credits.',
+        waveHintSharedOn: 'Visual accessibility categories from WebAIM. Uses paid credits.',
+        noServerShared: 'Could not reach the shared agent. Check that Tailscale is connected, then try again.',
+        downloadReport: 'Download report (PDF)',
         waveHint: 'Visual accessibility categories from WebAIM — requires WAVE_API_KEY in a11y_agent.env',
-        samplingLegend: 'Where to run WAVE and Lighthouse', sampleType: 'One page of each type',
+        rgaaLabel: 'RGAA (Asqatasun)',
+        rgaaHint: 'Checks the French accessibility standard, RGAA. Takes a minute or more per page.',
+        rgaaHintOff: 'Checks the French accessibility standard, RGAA. Not set up here yet: add the ASQATASUN lines to a11y_agent.env.',
+        rgaaMark: (m, g) => `Asqatasun score: ${m} out of 100` + (g ? `, grade ${g}.` : '.'),
+        rgaaCounts: c => `${c.failed} failed, ${c.passed} passed, ${c.need_more_info} to check by hand, ${c.not_applicable} not applicable, ${c.not_tested} not tested.`,
+        rgaaFailed: 'Failed RGAA tests', rgaaNone: 'No RGAA test failed automatically.',
+        rgaaListError: m => `The list of failed tests isn’t available. ${m}`,
+        rgaaTest: n => `RGAA test ${n}`,
+        rgaaNote: 'Test titles are in French, RGAA’s official language. Most RGAA tests still need a person to check them, so this is not a conformance result.',
+        samplingLegend: 'Where to run WAVE, Lighthouse and RGAA', sampleType: 'One page of each type',
         sampleTypeHint: 'axe still checks every page. Saves WAVE credits.', sampleAll: 'Every page',
         sampleAllHint: 'Uses WAVE credits for every page in the sitemap.',
         settingsSummary: 'Report Settings', settingsOptional: '(optional — for PDF cover info)',
@@ -1103,7 +1151,7 @@
           waveFound: (e, c, a) => `${e} erreur${e > 1 ? 's' : ''}, ${c} erreur${c > 1 ? 's' : ''} de contraste, ${a} alerte${a > 1 ? 's' : ''} (les alertes ne sont pas détaillées ci-dessous)`,
           findingsBySev: n => `${n} constat${n > 1 ? 's' : ''} par gravité`,
           sev: { critical: 'Critique', high: 'Élevée', medium: 'Moyenne', low: 'Faible' },
-          rubric: 'Gravité : l’impact donné par axe (critical, serious, moderate, minor) devient Critique, Élevée, Moyenne, Faible. Les erreurs et erreurs de contraste de WAVE sont classées Élevée ; les audits signalés seulement par Lighthouse sont classés Moyenne. Vérifiez chaque constat à la main avant de l’envoyer à un client.',
+          rubric: 'Gravité : l’impact donné par axe (critical, serious, moderate, minor) devient Critique, Élevée, Moyenne, Faible. Les erreurs et erreurs de contraste de WAVE sont classées Élevée ; les audits signalés seulement par Lighthouse et les tests RGAA en échec sont classés Moyenne. Vérifiez chaque constat à la main avant de l’envoyer à un client.',
           details: n => `Constats détaillés (${n})`, none: 'Les outils automatiques n’ont signalé aucune non-conformité. Des tests manuels restent nécessaires.',
           findingCaption: n => `Constat ${n}`, level: 'Niveau',
           f: { wcag: 'Critère WCAG', location: 'Emplacement', description: 'Description', evidence: 'Preuve',
@@ -1115,12 +1163,16 @@
           waveNoLocation: 'À ce niveau de rapport, WAVE n’indique pas l’élément. Ouvrez la page avec l’extension de navigateur WAVE pour le voir.',
           waveNoEvidence: 'WAVE ne donne que des nombres. Utilisez l’extension de navigateur WAVE pour voir les éléments.',
           waveFix: 'Utilisez l’extension de navigateur WAVE sur cette page pour trouver chaque occurrence, puis corrigez-la comme l’explique la documentation de WAVE.',
+          rgaaSite: (n, m, f) => `${n} page${n > 1 ? 's' : ''} vérifiée${n > 1 ? 's' : ''}${NB}; note moyenne ${m ?? '–'} sur 100${NB}; ${f} test${f > 1 ? 's' : ''} RGAA en échec`,
+          rgaaNoLocation: 'Les résultats d’Asqatasun n’indiquent pas l’élément en échec. Ouvrez l’audit dans Asqatasun pour le voir.',
+          rgaaImpact: 'Ce test couvre plusieurs critères WCAG : les personnes concernées dépendent de ce qui a échoué. Consultez le test et la page pour en juger.',
+          rgaaFix: 'Suivez le test officiel du RGAA pour trouver et corriger chaque occurrence.',
           seeGuidance: 'Voir les conseils ci-dessous pour la correction.', guidance: 'Comment corriger',
           pagesRow: 'Pages', sitePages: (d, n) => `${d} page${d > 1 ? 's' : ''} vérifiée${d > 1 ? 's' : ''} sur ${n}`,
           axeSite: (r, p, n, e) => `${r} règle${r > 1 ? 's' : ''} non respectée${r > 1 ? 's' : ''}, sur ${p} page${p > 1 ? 's' : ''} sur ${n} (${e} élément${e > 1 ? 's' : ''} au total)`,
           lhSite: (n, s, a) => `${n} page${n > 1 ? 's' : ''} vérifiée${n > 1 ? 's' : ''}${NB}; score d’accessibilité moyen ${s ?? '–'} sur 100${NB}; ${a} audit${a > 1 ? 's' : ''} en échec`,
           waveSite: (n, e, c, a) => `${n} page${n > 1 ? 's' : ''} vérifiée${n > 1 ? 's' : ''}${NB}: ${e} erreur${e > 1 ? 's' : ''}, ${c} erreur${c > 1 ? 's' : ''} de contraste, ${a} alerte${a > 1 ? 's' : ''} (les alertes ne sont pas détaillées ci-dessous)`,
-          siteRubric: 'WAVE et Lighthouse sont lancés sur une page de chaque type, sauf si toutes les pages ont été choisies.',
+          siteRubric: 'WAVE, Lighthouse et Asqatasun sont lancés sur une page de chaque type, sauf si toutes les pages ont été choisies.',
           aimLabel: 'Score AIM de WAVE',
           aimPage: s => `${String(s).replace('.', ',')} sur 10`,
           aimSite: (avg, lo, hi, n) => `Moyenne de ${String(avg).replace('.', ',')} sur 10 pour ${n} page${n > 1 ? 's' : ''} (minimum ${String(lo).replace('.', ',')}, maximum ${String(hi).replace('.', ',')})`,
@@ -1184,8 +1236,26 @@
         toolsLegend: 'Outils d’audit',
         axeHint: 'Analyse approfondie des non-conformités WCAG 2.1/2.2 dans Chromium sans interface — nécessite Playwright',
         lhHint: 'Scores d’accessibilité et de performance — nécessite Node.js et l’outil lighthouse en ligne de commande',
+        descShared: `Choisissez une page, un site entier ou un PDF, saisissez l’adresse, sélectionnez les outils, puis choisissez <strong>Auditer la page</strong>, <strong>Auditer le site</strong> ou <strong>Vérifier le PDF</strong>.`,
+        signedIn: who => `Connecté en tant que ${who}. Les autres personnes qui utilisent cet agent ne voient pas vos résultats ici.`,
+        earlier: 'Vos audits de site précédents', earlierNone: 'Aucun pour le moment.',
+        earlierItem: (site, when, done, total) => `${site}, ${when} (${done} page${done > 1 ? 's' : ''} sur ${total})`,
+        savedShared: 'Vos résultats sont conservés sur l’agent partagé. Rouvrez-les depuis « Vos audits de site précédents », en haut de cette page.',
+        waveHintShared: 'Catégories d’accessibilité visuelles de WebAIM. Non activé pour vous, car il utilise des crédits payants.',
+        waveHintSharedOn: 'Catégories d’accessibilité visuelles de WebAIM. Utilise des crédits payants.',
+        noServerShared: 'Impossible de joindre l’agent partagé. Vérifiez que Tailscale est connecté, puis réessayez.',
+        downloadReport: 'Télécharger le rapport (PDF)',
         waveHint: 'Catégories d’accessibilité visuelles de WebAIM — nécessite WAVE_API_KEY dans a11y_agent.env',
-        samplingLegend: 'Où lancer WAVE et Lighthouse', sampleType: 'Une page de chaque type',
+        rgaaLabel: 'RGAA (Asqatasun)',
+        rgaaHint: 'Vérifie les critères du RGAA. Compter une minute ou plus par page.',
+        rgaaHintOff: 'Vérifie les critères du RGAA. Pas encore configuré ici : ajoutez les lignes ASQATASUN dans a11y_agent.env.',
+        rgaaMark: (m, g) => `Note Asqatasun${NB}: ${m} sur 100` + (g ? `, niveau ${g}.` : '.'),
+        rgaaCounts: c => `Tests en échec${NB}: ${c.failed}, réussis${NB}: ${c.passed}, à vérifier à la main${NB}: ${c.need_more_info}, non applicables${NB}: ${c.not_applicable}, non testés${NB}: ${c.not_tested}.`,
+        rgaaFailed: 'Tests RGAA en échec', rgaaNone: 'Aucun test RGAA en échec automatique.',
+        rgaaListError: m => `La liste des tests en échec n’est pas disponible. ${m}`,
+        rgaaTest: n => `Test RGAA ${n}`,
+        rgaaNote: 'La plupart des tests du RGAA demandent encore une vérification humaine${NB}; ce n’est donc pas un résultat de conformité.'.replace('${NB}', NB),
+        samplingLegend: 'Où lancer WAVE, Lighthouse et RGAA', sampleType: 'Une page de chaque type',
         sampleTypeHint: 'axe vérifie quand même chaque page. Économise les crédits WAVE.', sampleAll: 'Toutes les pages',
         sampleAllHint: 'Utilise des crédits WAVE pour chaque page du plan du site.',
         settingsSummary: 'Paramètres du rapport', settingsOptional: '(facultatif — pour la page de garde du PDF)',
@@ -1346,6 +1416,12 @@
       return { text, link };
     }
 
+    function rgaaFinding(base, rule, f) {  // a failed RGAA test; its title is always French
+      return { ...base, title: f.title || t('rgaaTest', rule), rule: `RGAA ${rule}`, wcag: f.wcag || [],
+        severity: 'medium', description: t('rgaaTest', rule), examples: [], fix: '', link: f.help_url,
+        tools: ['Asqatasun (RGAA)'], rgaaOnly: true, titleLang: f.title ? 'fr' : '' };
+    }
+
     function buildFindings(data, pageUrl) {
       const out = [];
       const axe = data.axe && !data.axe.error ? (data.axe.violations || []) : [];
@@ -1379,6 +1455,8 @@
           }));
         });
       }
+      const rgaa = data.asqatasun && !data.asqatasun.error ? (data.asqatasun.failed_tests || []) : [];
+      rgaa.forEach(f => out.push(rgaaFinding({ page: pageUrl, count: null }, f.test, f)));
       return out.sort((a, b) => (SEV_RANK[a.severity] - SEV_RANK[b.severity]) || ((b.count || 0) - (a.count || 0)));
     }
 
@@ -1399,6 +1477,8 @@
         html = `<p>${escHtml(head)}</p>${items.length ? `<ul>${items.map(i => `<li>${escHtml(i)}</li>`).join('')}</ul>` : ''}`;
       } else if (f.waveOnly) {
         html = `<p>${escHtml(r.waveFix)}</p>`;
+      } else if (f.rgaaOnly) {
+        html = `<p>${escHtml(r.rgaaFix)}</p>`;
       } else {
         html = `<p>${escHtml(r.seeGuidance)}</p>`;
       }
@@ -1451,7 +1531,7 @@
         : link(f.page);
       const location = where
         + (ex && ex.selector ? `${f.pages ? '' : '<br>'}<code>${escHtml(ex.selector)}</code>` : '')
-        + (f.waveOnly ? `<br><span class="muted">${escHtml(r.waveNoLocation)}</span>` : '') + more;
+        + (f.waveOnly || f.rgaaOnly ? `<br><span class="muted">${escHtml(f.rgaaOnly ? r.rgaaNoLocation : r.waveNoLocation)}</span>` : '') + more;
       const evidence = (f.screenshot ? `<img class="evidence-img" src="${f.screenshot}" alt="${escHtml(r.shotAlt(f.title))}">`
           + (f.screenshotPage ? `<p class="muted">${escHtml(r.shotFrom(f.screenshotPage))}</p>` : '') : '')
         + (ex && ex.html ? `<pre class="evidence-code"><code>${escHtml(ex.html)}</code></pre>` : '')
@@ -1465,15 +1545,15 @@
           <table class="finding-table">
             <caption class="sr-only">${escHtml(r.findingCaption(i + 1))}</caption>
             <thead><tr><th scope="col" id="finding-${i}" colspan="2">
-              <span class="finding-num">${i + 1}.</span> ${escHtml(f.title)}
+              <span class="finding-num">${i + 1}.</span> ${f.titleLang ? `<span lang="${f.titleLang}">${escHtml(f.title)}</span>` : escHtml(f.title)}
               <span class="sev-badge sev--${f.severity}">${escHtml(r.sev[f.severity])}</span>
             </th></tr></thead>
             <tbody>
               <tr><th scope="row">${r.f.wcag}</th><td>${wcagCell(f.wcag)}</td></tr>
               <tr><th scope="row">${r.f.location}</th><td>${location}</td></tr>
-              <tr><th scope="row">${r.f.description}</th><td>${escHtml(f.description)} <span class="muted">(<code>${escHtml(f.rule)}</code>)</span></td></tr>
+              <tr><th scope="row">${r.f.description}</th><td>${escHtml(f.description)}${f.rgaaOnly ? '' : ` <span class="muted">(<code>${escHtml(f.rule)}</code>)</span>`}</td></tr>
               ${evidenceRow}
-              <tr><th scope="row">${r.f.impact}</th><td>${escHtml(impactFor(f.wcag))}</td></tr>
+              <tr><th scope="row">${r.f.impact}</th><td>${escHtml(f.rgaaOnly && f.wcag.length > 1 ? r.rgaaImpact : impactFor(f.wcag))}</td></tr>
               <tr><th scope="row">${r.f.severity}</th><td>${escHtml(r.sev[f.severity])}</td></tr>
               <tr><th scope="row">${r.f.fix}</th><td>${fixCell(f)}</td></tr>
               <tr><th scope="row">${r.f.foundBy}</th><td>${escHtml(f.tools.join(', '))}</td></tr>
@@ -1505,6 +1585,13 @@
           : escHtml(r.waveFound((c.error || {}).count || 0, (c.contrast || {}).count || 0, (c.alert || {}).count || 0))]);
         const aim = ok && data.wave.statistics ? data.wave.statistics.AIMscore : null;
         if (typeof aim === 'number') rows.push([escHtml(r.aimLabel), `${escHtml(r.aimPage(aim))}<br><span class="muted">${escHtml(r.aimAbout)}</span>`]);
+      }
+      if (data.asqatasun) {
+        const a = data.asqatasun;
+        rows.push([escHtml(t('rgaaLabel')), a.error ? escHtml(a.error)
+          : `${escHtml(t('rgaaMark', a.mark ?? '–', a.grade))} ${escHtml(t('rgaaCounts', a.counts || {}))}`
+            + (a.tests_error ? `<br>${escHtml(t('rgaaListError', a.tests_error))}` : '')
+            + `<br><span class="muted">${escHtml(t('rgaaNote'))}</span>`]);
       }
       const bySev = { critical: 0, high: 0, medium: 0, low: 0 };
       findings.forEach(f => { bySev[f.severity] += 1; });
@@ -1572,6 +1659,7 @@
           return { ...base, title: x.title, description: d.text, wcag: [], severity: 'medium',
             link: d.link, tools: ['Lighthouse'] };
         }
+        if (x.tool === 'asqatasun') return rgaaFinding({ ...base, count: null }, x.rule, x);
         return { ...base, title: x.title, wcag: (WAVE_WCAG[x.rule] || '').split('; ').filter(Boolean),
           severity: 'high', link: 'https://wave.webaim.org/', tools: ['WAVE'], waveOnly: true, examples: [] };
       }).sort((a, b) => (SEV_RANK[a.severity] - SEV_RANK[b.severity])
@@ -1586,6 +1674,7 @@
       if (sm.axe) rows.push(['axe-core', escHtml(r.axeSite(sm.axe.rules, sm.axe.pages_with_violations, sm.axe.pages, sm.axe.elements))]);
       if (sm.lighthouse) rows.push(['Lighthouse', escHtml(r.lhSite(sm.lighthouse.pages, sm.lighthouse.average, sm.lighthouse.audits))]);
       if (sm.wave) rows.push(['WAVE', escHtml(r.waveSite(sm.wave.pages, sm.wave.errors, sm.wave.contrast, sm.wave.alerts))]);
+      if (sm.asqatasun) rows.push([escHtml(t('rgaaLabel')), `${escHtml(r.rgaaSite(sm.asqatasun.pages, sm.asqatasun.average, sm.asqatasun.tests))}<br><span class="muted">${escHtml(t('rgaaNote'))}</span>`]);
       if (sm.wave && sm.wave.aim) {
         const a = sm.wave.aim;
         const low = a.lowest_pages.map(p => `<li>${escHtml(hostPath(p.url))}: ${escHtml(fmt(p.aim))}</li>`).join('');
@@ -1664,6 +1753,7 @@
       document.querySelectorAll('.lang-switch button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === LANG)));
       try { localStorage.setItem('a11yagent-lang', LANG); } catch { /* storage may be unavailable */ }
       applyMode();
+      showRgaaHint();
       cancelBtn.textContent = siteRunId ? t('stop') : t('cancel');
       if (lastAudit && !document.getElementById('report-view').hidden) renderReport(lastAudit.data, lastAudit.pageUrl);
     }
@@ -1821,7 +1911,7 @@
       const stateWord = t('state')[rep.state] || rep.state;
       siteText.textContent = `${stateWord} ${t('checked', rep.pages_done, rep.pages_total)}`;
       const rows = (rep.top_issues || []).map(i => `
-        <tr><td>${escHtml(i.tool)}</td><td>${escHtml(i.description || i.rule)}<br><code>${escHtml(i.rule)}</code></td>
+        <tr><td>${escHtml(i.tool)}</td><td>${i.tool === 'asqatasun' ? `<span lang="fr">${escHtml(i.description || i.rule)}</span>` : escHtml(i.description || i.rule)}<br><code>${escHtml(i.rule)}</code></td>
         <td>${escHtml(sev(i.severity))}</td><td>${escHtml(i.wcag || '')}</td>
         <td class="num">${fmt(i.pages_affected)}</td><td class="num">${fmt(i.instances)}</td></tr>`).join('');
       const types = Object.entries(rep.templates || {}).map(([name, t]) => `
@@ -1849,10 +1939,10 @@
           <div class="file-buttons">
             ${Object.keys(files).map(k => `<button type="button" class="btn btn-secondary btn-small" data-csv="${escHtml(k)}"
               data-run="${escHtml(rep.run_id)}">${escHtml((t('saveCsv') || {})[k] || k)}</button>`).join('')}
-            <button type="button" class="btn btn-secondary btn-small" data-site-report="${escHtml(rep.run_id)}">${t('openReport')}</button>
-            <button type="button" class="btn btn-secondary btn-small" data-reveal="${escHtml(rep.run_id)}">${t('openFolder')}</button>
+            <button type="button" class="btn btn-secondary btn-small" data-site-report="${escHtml(rep.run_id)}">${t(isShared() ? 'downloadReport' : 'openReport')}</button>
+            ${isShared() ? '' : `<button type="button" class="btn btn-secondary btn-small" data-reveal="${escHtml(rep.run_id)}">${t('openFolder')}</button>`}
           </div>
-          <p class="file-hint">${t('savedCopy')} <code>${escHtml(rep.output_folder || '')}</code></p>
+          <p class="file-hint">${isShared() ? escHtml(t('savedShared')) : `${t('savedCopy')} <code>${escHtml(rep.output_folder || '')}</code>`}</p>
         </div>
         <p class="site-note">${escHtml(t('note'))}</p>`;
       status.textContent = `${stateWord} ${t('found', kinds(rep.unique_issues), pages(rep.pages_done))} ${t('resultsBelow')}`;
@@ -1934,7 +2024,7 @@
         status.textContent = renderPdf(data) ? t('pdfDone') : t('pdfFailedStatus');
         exportBtn.hidden = false;
       } catch (err) {
-        const reason = err instanceof TypeError ? t('noServer', SERVER) : err.message;
+        const reason = err instanceof TypeError ? noServer() : err.message;
         el.innerHTML = `<p class="results-error">${escHtml(reason)}</p>`;
         status.textContent = t('pdfFailedStatus');
       } finally {
@@ -1993,7 +2083,15 @@
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ lang: LANG, client_name: clientNameInput.value.trim(),
                                    client_logo: clientLogoDataUrl, open: true }) });
-          status.textContent = t('reportOpened', out.path);
+          if (isShared()) {  // the report was made on another computer, so download it
+            const a = document.createElement('a');
+            a.href = `${SERVER}/batch/${encodeURIComponent(report.dataset.siteReport)}/site-report.pdf?lang=${LANG}`;
+            a.download = '';
+            document.body.appendChild(a); a.click(); a.remove();
+            status.textContent = t('downloading', out.file);
+          } else {
+            status.textContent = t('reportOpened', out.path);
+          }
         } catch (err) { status.textContent = t('saveFailed', err.message); }
         finally { report.disabled = false; }
         return;
@@ -2025,8 +2123,16 @@
       }
     }
 
+    function watchSite(runId) {
+      siteRunId = runId;
+      runBtn.textContent = t('auditing');
+      runBtn.disabled = true;
+      cancelBtn.textContent = t('stop');
+      pollTimer = setInterval(pollSite, 3000);
+    }
+
     async function runSite(sitemapUrl, tools) {
-      ['axe', 'lighthouse', 'wave', 'pdf'].forEach(t => { document.getElementById(`results-${t}`).hidden = true; });
+      ['axe', 'lighthouse', 'wave', 'asqatasun', 'pdf'].forEach(t => { document.getElementById(`results-${t}`).hidden = true; });
       siteBlock.hidden = false;
       siteReport.innerHTML = '';
       siteWarning.hidden = true;
@@ -2052,13 +2158,10 @@
           (st.wave_credit_warning ? t('warning', st.wave_credit_warning) : '');
         lastAnnounced = 0;  // keep the start announcement; progress is announced from 25%
         showProgress(st);
-        runBtn.textContent = t('auditing');
-        runBtn.disabled = true;
-        cancelBtn.textContent = t('stop');
-        pollTimer = setInterval(pollSite, 3000);
+        watchSite(st.run_id);
       } catch (err) {
         const reason = err instanceof TypeError
-          ? t('noServer', SERVER)
+          ? noServer()
           : err.message;
         siteText.textContent = '';
         siteReport.innerHTML = `<p class="results-error">${escHtml(reason)}</p>`;
@@ -2159,6 +2262,107 @@
         <p class="results-credits">${t('credits', stats.creditsremaining)}</p>`;
     }
 
+    function renderRgaa(data) {
+      const el = document.getElementById('results-asqatasun-content');
+      if (data.error) { el.innerHTML = `<p class="results-error">${escHtml(data.error)}</p>`; return; }
+      const failed = data.failed_tests || [];
+      const items = failed.map(f => `<li><strong>${escHtml(f.test)}</strong>
+        ${f.title ? `<span lang="fr">${escHtml(f.title)}</span>` : ''}
+        ${f.help_url ? `<a href="${escHtml(f.help_url)}" target="_blank" rel="noopener noreferrer"
+          aria-label="${escHtml(`${t('learnMore')}: ${t('rgaaTest', f.test)}`)}">${t('learnMore')} &#8599;</a>` : ''}</li>`).join('');
+      el.innerHTML = `<p class="site-summary">${escHtml(t('rgaaMark', data.mark ?? '–', data.grade))} ${escHtml(t('rgaaCounts', data.counts || {}))}</p>
+        ${data.tests_error ? `<p class="results-error">${escHtml(t('rgaaListError', data.tests_error))}</p>`
+          : items ? `<p class="failures-heading">${t('rgaaFailed')}</p><ul class="failures-list">${items}</ul>`
+          : `<p class="results-pass">&#10003; ${escHtml(t('rgaaNone'))}</p>`}
+        <p class="site-note">${escHtml(t('rgaaNote'))}</p>`;
+    }
+
+    // One-page audits run in the background on the server: an RGAA audit can take longer than
+    // a browser waits for one answer.
+    async function auditPage(url, tools) {
+      const { job_id } = await api('/audit', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url, tools, background: true }),
+      });
+      for (;;) {
+        const job = await api(`/audit/${encodeURIComponent(job_id)}`);
+        if (job.state === 'done') return job.result;
+        if (job.state === 'failed') throw new Error(job.error);
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      }
+    }
+
+    let serverConfig = null;
+    const isShared = () => Boolean(serverConfig && serverConfig.shared);
+    const noServer = () => (isShared() ? t('noServerShared') : t('noServer', SERVER));
+    function showRgaaHint() {
+      document.getElementById('rgaa-hint').textContent =
+        t(serverConfig && !serverConfig.asqatasun ? 'rgaaHintOff' : 'rgaaHint');
+      if (!isShared()) return;
+      document.getElementById('dialog-desc').innerHTML = t('descShared');
+      document.getElementById('shared-info').hidden = false;
+      document.getElementById('shared-user').textContent = t('signedIn', serverConfig.user);
+      document.getElementById('wave-hint').textContent = t(serverConfig.wave ? 'waveHintSharedOn' : 'waveHintShared');
+      const wave = document.getElementById('tool-wave');
+      if (!serverConfig.wave) { wave.checked = false; wave.disabled = true; updateRunButton(); }
+      if (earlier.open) listEarlier();
+    }
+
+    // On a shared agent people can't open the results folder, so list their saved site audits.
+    const earlier = document.getElementById('earlier');
+    const earlierList = document.getElementById('earlier-list');
+    async function listEarlier() {
+      try {
+        const { runs } = await api('/batches');
+        earlierList.innerHTML = runs.map(r => {
+          const [, site, y, mo, d, h, mi, s] = r.run_id.match(/^(.*)-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)$/) || [];
+          const when = site && new Date(Date.UTC(y, mo - 1, d, h, mi, s)).toLocaleString(
+            LANG === 'fr' ? 'fr-FR' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+          const label = site ? t('earlierItem', site, when, r.pages_done, r.pages_total) : r.run_id;
+          return `<li><button type="button" class="btn btn-secondary btn-small" data-earlier="${escHtml(r.run_id)}">${escHtml(label)}</button></li>`;
+        }).join('') || `<li>${escHtml(t('earlierNone'))}</li>`;
+      } catch (err) {
+        earlierList.innerHTML = `<li>${escHtml(err instanceof TypeError ? noServer() : err.message)}</li>`;
+      }
+    }
+    earlier.addEventListener('toggle', () => { if (earlier.open) listEarlier(); });
+    earlierList.addEventListener('click', async e => {
+      const btn = e.target.closest('button[data-earlier]');
+      if (!btn || siteRunId) return;  // one site audit is shown at a time
+      const id = btn.dataset.earlier;
+      btn.disabled = true;
+      try {
+        const st = await api(`/batch/${encodeURIComponent(id)}`);
+        ['axe', 'lighthouse', 'wave', 'asqatasun', 'pdf'].forEach(x => { document.getElementById(`results-${x}`).hidden = true; });
+        document.getElementById('report-view').hidden = true;
+        document.getElementById('tool-details-heading').hidden = true;
+        document.querySelector('[role="dialog"]').classList.remove('has-report');
+        const site = id.replace(/-\d{8}-\d{6}$/, '');
+        document.getElementById('results-url-display').textContent = site;
+        document.getElementById('print-url').textContent = site;
+        lastAudit = null;
+        resultsSection.hidden = false;
+        siteBlock.hidden = false;
+        siteWarning.hidden = true;
+        siteReport.innerHTML = '';
+        lastAnnounced = 0;
+        showProgress(st);
+        if (st.state === 'running' || st.state === 'queued') {
+          watchSite(id);
+        } else {
+          renderSiteReport(await api(`/batch/${encodeURIComponent(id)}/report?top=25`));
+        }
+        const heading = document.getElementById('results-heading');
+        heading.tabIndex = -1;
+        heading.focus();
+      } catch (err) {
+        status.textContent = err instanceof TypeError ? noServer() : err.message;
+      } finally { btn.disabled = false; }
+    });
+    if (location.protocol.startsWith('http')) {
+      api('/config').then(c => { serverConfig = c; showRgaaHint(); }).catch(() => { /* older server */ });
+    }
+
     runBtn.addEventListener('click', async () => {
       const chosenFile = pdfMode() ? pdfFile.files[0] : null;
       const targetUrl = chosenFile ? chosenFile.name : urlInput.value.trim();
@@ -2177,7 +2381,7 @@
 
       updatePrintClient();
 
-      ['axe', 'lighthouse', 'wave'].forEach(tool => {
+      ['axe', 'lighthouse', 'wave', 'asqatasun'].forEach(tool => {
         document.getElementById(`results-${tool}`).hidden = pdfMode() || !selectedTools.includes(tool);
         document.getElementById(`results-${tool}-content`).innerHTML = `<p class="loading">${t('running')}</p>`;
       });
@@ -2204,21 +2408,16 @@
       status.textContent = t('runningAudit', selectedTools.join(', '), targetUrl);
 
       try {
-        const resp = await fetch(AUDIT_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url: targetUrl, tools: selectedTools }),
-        });
-        const data = await resp.json();
-        if (!resp.ok) throw new Error(data.error || t('serverError', resp.status));
+        const data = await auditPage(targetUrl, selectedTools);
         if (selectedTools.includes('axe')        && data.axe)        renderAxe(data.axe);
         if (selectedTools.includes('lighthouse') && data.lighthouse) renderLighthouse(data.lighthouse);
         if (selectedTools.includes('wave')       && data.wave)        renderWave(data.wave);
+        if (selectedTools.includes('asqatasun')  && data.asqatasun)  renderRgaa(data.asqatasun);
         renderReport(data, targetUrl);
         status.textContent = t('auditComplete');
         exportBtn.hidden = false;
       } catch (err) {
-        const reason = err instanceof TypeError ? t('noServer', SERVER) : err.message;
+        const reason = err instanceof TypeError ? noServer() : err.message;
         selectedTools.forEach(tool => {
           document.getElementById(`results-${tool}-content`).innerHTML =
             `<p class="results-error">${escHtml(reason)}</p>`;

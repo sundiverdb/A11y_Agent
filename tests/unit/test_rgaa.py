@@ -38,3 +38,9 @@ def test_renumbered_4_0_tests_link_to_the_same_test_in_4_1() -> None:
 def test_unknown_test_or_version_is_left_alone() -> None:
     assert rgaa.describe("RGAA_4_1_2", "99.1.1") == {}
     assert rgaa.describe("RGAA_9", "1.1.1") == {}
+
+
+def test_wcag_criteria_come_from_the_rgaa() -> None:
+    assert rgaa.describe("RGAA_4_1_2", "6.1.1")["wcag"] == ["1.1.1", "2.4.4", "2.5.3"]
+    for version in ("RGAA_4_1_2", "RGAA_4_0"):
+        assert all(rgaa.describe(version, t)["wcag"] for t in rgaa._titles()[version])

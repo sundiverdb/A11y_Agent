@@ -193,3 +193,45 @@ def test_serves_report_fonts(server: str) -> None:
         assert resp.headers["Content-Type"] == "font/woff2" and resp.read(4) == b"wOF2"
     with pytest.raises(urllib.error.HTTPError):
         urllib.request.urlopen(server + "/fonts/../audit_server.py", timeout=10)
+
+
+def wait_for_job(base: str, job_id: str) -> dict:
+    deadline = time.time() + 10
+    while time.time() < deadline:
+        code, job = call(base, f"/audit/{job_id}")
+        assert code == 200
+        if job["state"] != "running":
+            return job
+        time.sleep(0.05)
+    raise AssertionError("the audit did not end")
+
+
+def test_background_page_audit_with_rgaa(server: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    from auditors import asqatasun_runner
+
+    monkeypatch.setattr(asqatasun_runner, "run_asqatasun", lambda url: {"mark": 81.8, "url": url})
+    code, started = call(server, "/audit", {"url": "https://shop.test/", "tools": ["asqatasun"],
+                                            "background": True})
+    assert code == 200
+    job = wait_for_job(server, started["job_id"])
+    assert job["state"] == "done" and job["result"]["asqatasun"]["mark"] == 81.8
+    code, body = call(server, "/audit/unknown-job-0123456789")
+    assert code == 400 and "Run it again" in body["error"]
+
+
+def test_background_audit_reports_a_crash(server: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    def crash(url: str, tools: list[str]) -> dict:
+        raise RuntimeError("no browser")
+
+    monkeypatch.setattr(audit_server, "_audit_one", crash)
+    _, started = call(server, "/audit", {"url": "https://shop.test/", "background": True})
+    assert wait_for_job(server, started["job_id"]) == {
+        "state": "failed", "error": "RuntimeError: no browser"}
+
+
+def test_config_says_whether_asqatasun_is_set_up(server: str,
+                                                 monkeypatch: pytest.MonkeyPatch) -> None:
+    from auditors import asqatasun_runner
+
+    monkeypatch.setattr(asqatasun_runner, "configured", lambda: True)
+    assert call(server, "/config") == (200, {"asqatasun": True, "shared": False})

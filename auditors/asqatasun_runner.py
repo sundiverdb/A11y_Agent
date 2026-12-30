@@ -67,6 +67,12 @@ def settings() -> dict[str, str]:
     }
 
 
+def configured() -> bool:
+    """Whether an Asqatasun server, user and password are all set."""
+    cfg = settings()
+    return bool(cfg["url"] and cfg["user"] and cfg["password"])
+
+
 def _request(cfg: dict[str, str], method: str, path: str,
              body: dict[str, Any] | None = None) -> tuple[str, str]:
     """Send one authenticated request; return (content type, body text)."""
