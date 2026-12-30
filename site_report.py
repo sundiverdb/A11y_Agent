@@ -87,6 +87,15 @@ def site_findings(run: BatchRun) -> list[dict[str, Any]]:
                     item["pages"].append(url)
                     item["instances"] += w.get("count", 0)
 
+        asqatasun = record.get("asqatasun")
+        if _ok(asqatasun):
+            for f in asqatasun.get("failed_tests") or []:
+                rule = f.get("test") or "unknown"
+                item = entry("asqatasun", rule, title=f.get("title") or rule,
+                             description=f.get("title", ""), help_url=f.get("help_url", ""),
+                             wcag=f.get("wcag") or [])
+                item["pages"].append(url)
+
     required = run.screenshot_required()
     for key, item in found.items():
         item["screenshot_required"] = required.get(key) == "yes"
@@ -132,6 +141,14 @@ def tool_summary(run: BatchRun) -> dict[str, Any]:
         out["wave"] = {"pages": len(wave), "errors": total("error"),
                        "contrast": total("contrast"), "alerts": total("alert"),
                        "aim": aim_summary(records, lowest=3)}
+    if "asqatasun" in run.config()["tools"]:
+        results = [r["asqatasun"] for r in records if _ok(r.get("asqatasun"))]
+        marks = [a["mark"] for a in results if isinstance(a.get("mark"), (int, float))]
+        out["asqatasun"] = {
+            "pages": len(results),
+            "average": round(sum(marks) / len(marks), 1) if marks else None,
+            "tests": len({f.get("test") for a in results for f in a.get("failed_tests") or []}),
+        }
     return out
 
 

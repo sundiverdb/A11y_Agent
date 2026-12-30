@@ -6,7 +6,13 @@ Usage:
 
 Endpoints:
     POST /audit                 {"url": "...", "tools": ["axe", "lighthouse", "wave"]}
-                                Audit one page and return each tool's results.
+                                Audit one page and return each tool's results. Tools: axe,
+                                lighthouse, wave, asqatasun (RGAA). With "background": true it
+                                returns {"job_id": "..."} at once, because an RGAA audit can take
+                                longer than a browser waits for an answer.
+    GET  /audit/<job_id>        {"state": "running"}, or {"state": "done", "result": {...}}, or
+                                {"state": "failed", "error": "..."}.
+    GET  /config                Which optional tools are set up on this computer.
     POST /batch                 {"sitemap_url": "..."} or {"urls": [...]},
                                 plus optional "tools" and "sampled_per_template"
                                 (1 = WAVE and Lighthouse on one page per page type, 0 = all pages),
@@ -39,7 +45,9 @@ from __future__ import annotations
 
 import json
 import re
+import secrets
 import sys
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlsplit
 
@@ -56,6 +64,8 @@ MAX_BODY_BYTES = 1_000_000
 MAX_REPORT_BODY_BYTES = 8_000_000  # a site report request can carry the client's logo
 MAX_PDF_UPLOAD_BYTES = 100_000_000
 _RUN_PATH = re.compile(r"^/batch/([^/]+)(/report|/stop|/reveal|/site-report)?$")
+_JOB_PATH = re.compile(r"^/audit/([A-Za-z0-9_-]{16,64})$")
+MAX_JOBS = 50  # finished one-page audits kept in memory
 _FILE_PATH = re.compile(r"^/batch/([^/]+)/files/(pages|issues|documents)\.csv$")
 
 manager = BatchManager()
@@ -77,7 +87,56 @@ def _audit_one(url: str, tools: list[str]) -> dict:
     if "wave" in tools:
         from auditors.wave_runner import run_wave
         results["wave"] = run_wave(url)
+    if "asqatasun" in tools:
+        from auditors.asqatasun_runner import run_asqatasun
+        results["asqatasun"] = run_asqatasun(url)
     return results
+
+
+class AuditJobs:
+    """One-page audits running in the background, polled by the page."""
+
+    def __init__(self) -> None:
+        """Start with no jobs."""
+        self.jobs: dict[str, dict] = {}
+        self.lock = threading.Lock()
+
+    def start(self, url: str, tools: list[str]) -> dict:
+        """Begin an audit and return its job ID."""
+        job_id = secrets.token_urlsafe(16)
+        job: dict = {"state": "running"}
+        with self.lock:
+            done = [k for k, j in self.jobs.items() if j["state"] != "running"]
+            for old in done[:max(0, len(self.jobs) + 1 - MAX_JOBS)]:
+                del self.jobs[old]
+            self.jobs[job_id] = job
+
+        def work() -> None:
+            try:
+                result = _audit_one(url, tools)
+                job.update(state="done", result=result)
+            except Exception as exc:  # noqa: BLE001 - reported to the page
+                job.update(state="failed", error=f"{type(exc).__name__}: {exc}")
+
+        threading.Thread(target=work, daemon=True).start()
+        return {"job_id": job_id}
+
+    def get(self, job_id: str) -> dict:
+        """Return a job's state, and its result when it is done."""
+        job = self.jobs.get(job_id)
+        if job is None:
+            raise ValueError("That audit isn't here any more. Run it again.")
+        return dict(job)
+
+
+jobs = AuditJobs()
+
+
+def page_config() -> dict:
+    """What the page needs to know about this computer's setup."""
+    from auditors.asqatasun_runner import configured
+
+    return {"asqatasun": configured()}
 
 
 def with_wave_credits(report: dict) -> dict:
@@ -175,6 +234,13 @@ class AuditHandler(BaseHTTPRequestHandler):
         if path.path == "/health":
             self._respond(200, {"status": "ok"})
             return
+        if path.path == "/config":
+            self._run_action(page_config)
+            return
+        job_match = _JOB_PATH.match(path.path)
+        if job_match:
+            self._run_action(lambda: jobs.get(job_match[1]))
+            return
         if path.path == "/credits":
             self._respond(200, wave_credits.load() or {"credits_remaining": None})
             return
@@ -225,8 +291,9 @@ class AuditHandler(BaseHTTPRequestHandler):
         if not url:
             self._respond(400, {"error": "Missing required field: url"})
             return
-        self._run_action(lambda: _audit_one(validate_url(url),
-                                            validate_tools(payload.get("tools") or ["axe"])))
+        run = jobs.start if payload.get("background") else _audit_one
+        self._run_action(lambda: run(validate_url(url),
+                                     validate_tools(payload.get("tools") or ["axe"])))
 
     def _send_csv(self, run_id: str, name: str) -> None:
         try:

@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
 SITE = "https://accessibilite.numerique.gouv.fr"
 TESTS_URL = f"{SITE}/methode/criteres-et-tests/"
@@ -30,12 +31,13 @@ def _titles() -> dict[str, dict[str, str]]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def describe(referential: str, test: str) -> dict[str, str]:
-    """Return the title and official link of a test such as 6.1.1, or {} if it is unknown."""
+def describe(referential: str, test: str) -> dict[str, Any]:
+    """Return a test's title, official link and WCAG criteria, or {} if it is unknown."""
     title = _titles().get(referential, {}).get(test)
     if title is None:
         return {}
     url = f"{TESTS_URL}#{test}"
     if referential == "RGAA_4_0":
         url = MOVED_SINCE_4_0.get(test, url)
-    return {"title": title, "help_url": url}
+    wcag = _titles()["wcag"][referential].get(test.rpartition(".")[0], "")
+    return {"title": title, "help_url": url, "wcag": [sc for sc in wcag.split("; ") if sc]}

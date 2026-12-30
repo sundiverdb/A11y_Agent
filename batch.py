@@ -360,7 +360,7 @@ def aggregate_issues(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
             add("lighthouse", failure["id"], "failed", "", 1, failure.get("title", ""), "", url)
         for test in (record.get("asqatasun") or {}).get("failed_tests") or []:
             rule = test.get("test") or test.get("criterion") or "unknown"
-            add("asqatasun", rule, "failed", test.get("criterion", ""), 1,
+            add("asqatasun", rule, "failed", "; ".join(test.get("wcag") or []), 1,
                 test.get("title") or test.get("theme", ""), test.get("help_url", ""), url)
 
     order = {"critical": 0, "serious": 1, "error": 1, "contrast": 2, "failed": 2, "moderate": 3,
